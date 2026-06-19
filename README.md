@@ -25,7 +25,6 @@ An interactive 3D portfolio resume set inside a stylized Japanese village. The s
 │   │   └── modal-open.mp3
 │   └── models/
 │       └── village.glb
-├── GITHUB_PAGES.md
 ├── README.md
 └── .gitignore
 ```

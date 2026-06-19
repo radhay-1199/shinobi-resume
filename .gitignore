@@ -21,3 +21,6 @@ build/
 # Local-only environment files
 .env
 .env.*
+
+# Private source resumes and exports
+*.pdf
