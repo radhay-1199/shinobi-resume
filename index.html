@@ -2424,7 +2424,7 @@
         button.addEventListener("click", () => {
           if (!gameStarted) startExperience({ requestLook: false });
           closeZoneDrawer();
-          flyToZone(zone);
+          openZoneFromUserAction(zone);
         });
         zonePanel.appendChild(button);
       }
@@ -2702,19 +2702,22 @@
       if (!gameStarted || modalOpen || autoTravel || !clickableMarkers.length) return;
 
       const rect = canvas.getBoundingClientRect();
-      pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      const clickX = pointerLocked ? rect.left + rect.width * 0.5 : event.clientX;
+      const clickY = pointerLocked ? rect.top + rect.height * 0.5 : event.clientY;
+
+      pointerNdc.x = ((clickX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clickY - rect.top) / rect.height) * 2 + 1;
 
       clickRaycaster.setFromCamera(pointerNdc, camera);
       const hits = clickRaycaster.intersectObjects(clickableMarkers, false);
       if (hits.length) {
         const zone = hits[0].object.userData.zone;
-        if (zone) flyToZone(zone);
+        if (zone) openZoneFromUserAction(zone);
         return;
       }
 
-      const zone = getNearestClickedZone(event.clientX, event.clientY, rect);
-      if (zone) flyToZone(zone);
+      const zone = getNearestClickedZone(clickX, clickY, rect);
+      if (zone) openZoneFromUserAction(zone);
       else requestPointerLock();
     }
 
@@ -2895,6 +2898,20 @@
       };
 
       statusText.textContent = `Gliding to ${zone.title}...`;
+    }
+
+    function openZoneFromUserAction(zone) {
+      if (!zone || modalOpen || autoTravel) return;
+
+      zone.dismissedUntilExit = false;
+      zone.wasInside = horizontalDistanceToZone(zone) <= zone.triggerRadius;
+
+      if (horizontalDistanceToZone(zone) <= zone.triggerRadius + ZONE_REOPEN_MARGIN) {
+        openModal(zone);
+        return;
+      }
+
+      flyToZone(zone);
     }
 
     function buildRouteToNode(targetNodeId) {
