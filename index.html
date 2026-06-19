@@ -70,6 +70,7 @@
 
     body:not(.started) .hud,
     body:not(.started) .top-actions,
+    body:not(.started) .mobile-controls,
     body:not(.started) .reticle,
     body:not(.started) .status,
     body:not(.started) .zone-drawer {
@@ -99,6 +100,10 @@
     .hud strong {
       color: var(--accent-dark);
       font-weight: 800;
+    }
+
+    .mobile-copy {
+      display: none;
     }
 
     .status {
@@ -298,6 +303,89 @@
     .reticle::after {
       width: 8px;
       height: 1px;
+    }
+
+    .mobile-controls {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 6;
+      display: none;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .mobile-joystick {
+      position: absolute;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 132px;
+      height: 132px;
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12) 50%, rgba(20, 33, 61, 0.12));
+      box-shadow: 0 18px 42px rgba(20, 33, 61, 0.22);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      touch-action: none;
+      pointer-events: auto;
+    }
+
+    .mobile-joystick::before,
+    .mobile-joystick::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(20, 33, 61, 0.2);
+      transform: translate(-50%, -50%);
+    }
+
+    .mobile-joystick::before {
+      width: 70%;
+      height: 1px;
+    }
+
+    .mobile-joystick::after {
+      width: 1px;
+      height: 70%;
+    }
+
+    .mobile-joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      box-shadow: 0 12px 24px rgba(159, 47, 39, 0.25);
+      transform: translate(-50%, -50%);
+      transition: transform 120ms ease;
+    }
+
+    body.joystick-active .mobile-joystick-knob {
+      transition: none;
+    }
+
+    .mobile-look-chip {
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(28px, env(safe-area-inset-bottom));
+      max-width: min(44vw, 190px);
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.5);
+      color: rgba(20, 33, 61, 0.72);
+      box-shadow: 0 14px 34px rgba(20, 33, 61, 0.14);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      font-size: 0.76rem;
+      font-weight: 850;
+      text-align: center;
+      pointer-events: none;
     }
 
     .loading {
@@ -837,6 +925,14 @@
     }
 
     @media (max-width: 720px) {
+      .desktop-copy {
+        display: none;
+      }
+
+      .mobile-copy {
+        display: inline;
+      }
+
       .hud {
         top: 12px;
         left: 12px;
@@ -855,14 +951,14 @@
       }
 
       .top-actions {
-        top: auto;
+        top: 124px;
         right: 12px;
-        bottom: 72px;
+        bottom: auto;
         max-width: calc(100vw - 24px);
       }
 
       .zone-drawer {
-        bottom: 12px;
+        bottom: 158px;
         width: calc(100vw - 24px);
       }
 
@@ -906,6 +1002,77 @@
       }
     }
 
+    @media (hover: none) and (pointer: coarse) {
+      .mobile-controls {
+        display: block;
+      }
+
+      body.modal-open .mobile-controls,
+      body.zone-drawer-open .mobile-controls {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      body.modal-open .mobile-controls *,
+      body.zone-drawer-open .mobile-controls * {
+        pointer-events: none;
+      }
+
+      .status {
+        bottom: 164px;
+        max-width: min(430px, calc(100vw - 36px));
+      }
+
+      .zone-drawer {
+        left: auto;
+        right: max(16px, env(safe-area-inset-right));
+        bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px);
+        width: min(230px, calc(100vw - 170px));
+        transform: none;
+        justify-items: stretch;
+      }
+
+      .zone-toggle {
+        width: 100%;
+      }
+
+      .zone-panel {
+        position: absolute;
+        right: 0;
+        bottom: 52px;
+        width: min(360px, calc(100vw - 32px));
+      }
+
+      body.zone-drawer-open .status {
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 420px) and (hover: none) and (pointer: coarse) {
+      .hud {
+        font-size: 0.78rem;
+      }
+
+      .top-actions {
+        top: 140px;
+      }
+
+      .mobile-joystick {
+        width: 118px;
+        height: 118px;
+      }
+
+      .mobile-joystick-knob {
+        width: 48px;
+        height: 48px;
+      }
+
+      .status {
+        bottom: 146px;
+        font-size: 0.76rem;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -930,7 +1097,9 @@
   <canvas id="scene" aria-label="Interactive first-person 3D portfolio resume"></canvas>
 
   <aside class="hud" aria-label="Controls">
-    <strong>Controls:</strong> Use WASD or Arrow Keys to walk the highlighted village streets. Click the scene once for 360 mouse-look, Esc to release, and click any resume signpost to open it.
+    <strong>Controls:</strong>
+    <span class="desktop-copy">Use WASD or Arrow Keys to walk the highlighted village streets. Click the scene once for 360 mouse-look, Esc to release, and click any resume signpost to open it.</span>
+    <span class="mobile-copy">Use the thumb pad to walk the highlighted village streets. Drag the scene to look around, and tap any resume signpost to open it.</span>
   </aside>
 
   <nav class="top-actions" aria-label="Experience controls">
@@ -941,6 +1110,13 @@
   </nav>
 
   <div class="reticle" aria-hidden="true"></div>
+
+  <div id="mobileControls" class="mobile-controls" aria-label="Mobile movement controls">
+    <div class="mobile-look-chip" aria-hidden="true">Drag to look</div>
+    <div id="mobileJoystick" class="mobile-joystick" role="application" aria-label="Touch and drag to move">
+      <span id="mobileJoystickKnob" class="mobile-joystick-knob" aria-hidden="true"></span>
+    </div>
+  </div>
 
   <div class="status" aria-live="polite">
     <span class="status-dot" aria-hidden="true"></span>
@@ -1004,6 +1180,8 @@
     const zoneDrawer = document.getElementById("zoneDrawer");
     const zoneToggle = document.getElementById("zoneToggle");
     const zonePanel = document.getElementById("zonePanel");
+    const mobileJoystick = document.getElementById("mobileJoystick");
+    const mobileJoystickKnob = document.getElementById("mobileJoystickKnob");
 
     const WORLD_FILE = "./assets/models/village.glb";
     const RESUME_MARKDOWN_FILE = "./content/resume.md";
@@ -1023,6 +1201,8 @@
     const PATH_SURFACE_OFFSET = 0.07;
     const MOUSE_SENSITIVITY = 0.0024;
     const TOUCH_SENSITIVITY = 0.004;
+    const JOYSTICK_MAX_DISTANCE = 46;
+    const JOYSTICK_DEAD_ZONE = 0.12;
     const EDGE_LOOK_MARGIN_RATIO = 0.08;
     const EDGE_LOOK_YAW_SPEED = 2.6;
     const EDGE_LOOK_PITCH_SPEED = 1.55;
@@ -1313,6 +1493,14 @@
       x: 0,
       y: 0,
       touch: false
+    };
+    const mobileMove = {
+      active: false,
+      pointerId: null,
+      centerX: 0,
+      centerY: 0,
+      x: 0,
+      y: 0
     };
     const mouseLook = {
       initialized: false,
@@ -2082,13 +2270,20 @@
       window.addEventListener("resize", handleResize);
       window.addEventListener("keydown", handleKeyDown, { passive: false });
       window.addEventListener("keyup", handleKeyUp);
-      window.addEventListener("blur", () => keys.clear());
+      window.addEventListener("blur", () => {
+        keys.clear();
+        resetMobileJoystick();
+      });
 
       canvas.addEventListener("pointerdown", handlePointerDown);
       window.addEventListener("mousemove", handleMouseMove);
       window.addEventListener("pointermove", handlePointerMove);
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
+      mobileJoystick.addEventListener("pointerdown", handleJoystickPointerDown);
+      mobileJoystick.addEventListener("pointermove", handleJoystickPointerMove);
+      mobileJoystick.addEventListener("pointerup", handleJoystickPointerUp);
+      mobileJoystick.addEventListener("pointercancel", handleJoystickPointerUp);
       canvas.addEventListener("click", handleCanvasClick);
       document.addEventListener("pointerlockchange", handlePointerLockChange);
       document.addEventListener("pointerlockerror", handlePointerLockError);
@@ -2097,6 +2292,7 @@
       resetButton.addEventListener("click", () => resetExperience({ resetZoneViews: true }));
       lookButton.addEventListener("click", () => {
         if (!gameStarted) startExperience({ requestLook: true });
+        else if (isTouchNavigation()) statusText.textContent = "On mobile, drag the scene to look around and use the thumb pad to walk.";
         else requestPointerLock();
       });
       modalModeButton.addEventListener("click", toggleModalMode);
@@ -2119,16 +2315,23 @@
       document.body.classList.remove("not-started");
       loading.classList.add("hidden");
       resetExperience({ resetZoneViews: false, keepStarted: true, silent: true });
-      statusText.textContent = "Explore freely. Click signposts or use Explore all zones.";
+      statusText.textContent = isTouchNavigation()
+        ? "Use the thumb pad to walk. Drag the scene to look around."
+        : "Explore freely. Click signposts or use Explore all zones.";
       playBackgroundMusic();
       canvas.focus({ preventScroll: true });
 
-      if (requestLook) requestPointerLock();
+      if (requestLook && !isTouchNavigation()) requestPointerLock();
+    }
+
+    function isTouchNavigation() {
+      return window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     }
 
     function resetExperience({ resetZoneViews = true, keepStarted = false, silent = false } = {}) {
       releasePointerLock();
       keys.clear();
+      resetMobileJoystick();
       autoTravel = null;
       modalBackdrop.classList.remove("visible");
       modalBackdrop.setAttribute("aria-hidden", "true");
@@ -2334,6 +2537,69 @@
       drag.touch = event.pointerType === "touch";
       document.body.classList.add("is-dragging");
       canvas.setPointerCapture(event.pointerId);
+    }
+
+    function handleJoystickPointerDown(event) {
+      unlockModalSound();
+      playBackgroundMusic({ quiet: true });
+
+      if (!gameStarted || modalOpen || autoTravel || event.button > 0) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const rect = mobileJoystick.getBoundingClientRect();
+      mobileMove.active = true;
+      mobileMove.pointerId = event.pointerId;
+      mobileMove.centerX = rect.left + rect.width / 2;
+      mobileMove.centerY = rect.top + rect.height / 2;
+      document.body.classList.add("joystick-active");
+      mobileJoystick.setPointerCapture(event.pointerId);
+      updateMobileJoystick(event.clientX, event.clientY);
+      statusText.textContent = "Thumb pad active. Drag the scene with your other thumb to look around.";
+    }
+
+    function handleJoystickPointerMove(event) {
+      if (!mobileMove.active || mobileMove.pointerId !== event.pointerId) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      updateMobileJoystick(event.clientX, event.clientY);
+    }
+
+    function handleJoystickPointerUp(event) {
+      if (!mobileMove.active || mobileMove.pointerId !== event.pointerId) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      resetMobileJoystick();
+
+      if (mobileJoystick.hasPointerCapture(event.pointerId)) {
+        mobileJoystick.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    function updateMobileJoystick(clientX, clientY) {
+      const rawX = clientX - mobileMove.centerX;
+      const rawY = clientY - mobileMove.centerY;
+      const length = Math.hypot(rawX, rawY);
+      const limit = JOYSTICK_MAX_DISTANCE;
+      const scale = length > limit ? limit / length : 1;
+      const knobX = rawX * scale;
+      const knobY = rawY * scale;
+
+      mobileMove.x = knobX / limit;
+      mobileMove.y = knobY / limit;
+      mobileJoystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+    }
+
+    function resetMobileJoystick() {
+      mobileMove.active = false;
+      mobileMove.pointerId = null;
+      mobileMove.x = 0;
+      mobileMove.y = 0;
+      document.body.classList.remove("joystick-active");
+      mobileJoystickKnob.style.transform = "translate(-50%, -50%)";
     }
 
     function handleMouseMove(event) {
@@ -2835,13 +3101,27 @@
       if (keys.has("KeyS") || keys.has("ArrowDown")) moveVector.sub(forward);
       if (keys.has("KeyD") || keys.has("ArrowRight")) moveVector.add(right);
       if (keys.has("KeyA") || keys.has("ArrowLeft")) moveVector.sub(right);
+      addMobileJoystickMovement();
 
       if (moveVector.lengthSq() === 0) return;
 
-      moveVector.normalize().multiplyScalar(MOVE_SPEED * delta);
+      const movementStrength = Math.min(1, moveVector.length());
+      moveVector.normalize().multiplyScalar(MOVE_SPEED * movementStrength * delta);
       nextPosition.copy(camera.position).add(moveVector);
       const clamped = clampToNavmesh(nextPosition, camera.position);
       camera.position.copy(clamped);
+    }
+
+    function addMobileJoystickMovement() {
+      if (!mobileMove.active) return;
+
+      const joyX = Math.abs(mobileMove.x) >= JOYSTICK_DEAD_ZONE ? mobileMove.x : 0;
+      const joyY = Math.abs(mobileMove.y) >= JOYSTICK_DEAD_ZONE ? mobileMove.y : 0;
+
+      if (!joyX && !joyY) return;
+
+      moveVector.addScaledVector(forward, -joyY);
+      moveVector.addScaledVector(right, joyX);
     }
 
     function clampToNavmesh(next, current) {
@@ -3290,6 +3570,7 @@
       };
       zone.openedOnce = true;
       keys.clear();
+      resetMobileJoystick();
       mouseLook.initialized = false;
       releasePointerLock();
       playModalSound();

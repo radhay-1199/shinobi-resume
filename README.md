@@ -50,6 +50,8 @@ http://localhost:8000
 
 - `WASD` or arrow keys: walk.
 - Mouse movement: look around.
+- Mobile thumb pad: walk forward, back, and strafe.
+- Mobile scene drag: look around.
 - `360 Look`: request pointer-lock look mode.
 - `Replay`: reset to the village entrance.
 - `Modals: Auto once / Manual`: switch between automatic first-time zone popups and click-only modals.
