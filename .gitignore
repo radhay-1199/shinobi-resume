@@ -1,0 +1,23 @@
+.DS_Store
+Thumbs.db
+
+# Local editor and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs and temporary output
+*.log
+tmp/
+temp/
+.cache/
+
+# Dependency folders, in case the repo later gets tooling
+node_modules/
+dist/
+build/
+
+# Local-only environment files
+.env
+.env.*

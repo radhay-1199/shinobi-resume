@@ -1,0 +1,3498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radhay's Hidden Code Village</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2387ceeb'/%3E%3Cpath d='M12 40 32 10l20 30H12Z' fill='%23f1c453'/%3E%3Cpath d='M18 40h28v12H18z' fill='%23d9483b'/%3E%3Cpath d='M24 52V40h16v12' fill='%2314213d'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --sky: #87ceeb;
+      --ink: #14213d;
+      --paper: rgba(255, 255, 255, 0.72);
+      --paper-strong: rgba(255, 255, 255, 0.9);
+      --line: rgba(255, 255, 255, 0.5);
+      --accent: #d9483b;
+      --accent-dark: #9f2f27;
+      --gold: #f1c453;
+      --leaf: #2f7d63;
+      --shadow: rgba(20, 33, 61, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+      outline: none;
+    }
+
+    body.is-dragging #scene {
+      cursor: move;
+    }
+
+    body.modal-open #scene {
+      cursor: default;
+    }
+
+    body.pointer-locked #scene {
+      cursor: none;
+    }
+
+    body:not(.started) #scene {
+      cursor: default;
+    }
+
+    body:not(.started) .hud,
+    body:not(.started) .top-actions,
+    body:not(.started) .reticle,
+    body:not(.started) .status,
+    body:not(.started) .zone-drawer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 5;
+      width: min(380px, calc(100vw - 36px));
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.58);
+      color: #12213d;
+      box-shadow: 0 14px 36px var(--shadow);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+      line-height: 1.45;
+      user-select: none;
+    }
+
+    .hud strong {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .status {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: min(460px, calc(100vw - 36px));
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.56);
+      color: #16243c;
+      box-shadow: 0 14px 36px var(--shadow);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      pointer-events: none;
+      opacity: 0.94;
+      transition: bottom 180ms ease, opacity 180ms ease;
+    }
+
+    body.zone-drawer-open .status {
+      bottom: 100px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 10px;
+      border-radius: 999px;
+      background: var(--leaf);
+      box-shadow: 0 0 0 4px rgba(47, 125, 99, 0.16);
+    }
+
+    .top-actions {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 6;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      max-width: min(420px, calc(100vw - 36px));
+    }
+
+    .action-button,
+    .start-button,
+    .zone-toggle,
+    .zone-button {
+      border: 1px solid rgba(20, 33, 61, 0.16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--ink);
+      box-shadow: 0 12px 28px rgba(20, 33, 61, 0.12);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    .action-button {
+      min-height: 36px;
+      padding: 8px 11px;
+    }
+
+    .action-button:hover,
+    .action-button:focus-visible,
+    .start-button:hover,
+    .start-button:focus-visible,
+    .zone-toggle:hover,
+    .zone-toggle:focus-visible,
+    .zone-button:hover,
+    .zone-button:focus-visible {
+      border-color: rgba(159, 47, 39, 0.4);
+      background: rgba(255, 255, 255, 0.94);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .start-button {
+      min-height: 42px;
+      margin-top: 16px;
+      padding: 9px 16px;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    .start-button:not(:disabled):hover,
+    .start-button:not(:disabled):focus-visible {
+      color: white;
+      background: linear-gradient(135deg, var(--accent-dark), var(--accent), var(--gold));
+      border-color: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 16px 34px rgba(159, 47, 39, 0.24);
+    }
+
+    .start-button:disabled {
+      cursor: wait;
+      opacity: 0.62;
+      color: rgba(255, 255, 255, 0.96);
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: rgba(255, 255, 255, 0.48);
+      transform: none;
+    }
+
+    .start-button:disabled:hover,
+    .start-button:disabled:focus-visible {
+      color: rgba(255, 255, 255, 0.96);
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: rgba(255, 255, 255, 0.48);
+      box-shadow: 0 12px 28px rgba(20, 33, 61, 0.12);
+      transform: none;
+    }
+
+    .zone-drawer {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 7;
+      width: min(620px, calc(100vw - 36px));
+      transform: translateX(-50%);
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .zone-toggle {
+      min-height: 40px;
+      padding: 9px 14px;
+      pointer-events: auto;
+    }
+
+    .zone-panel {
+      width: 100%;
+      display: none;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.66);
+      box-shadow: 0 18px 46px var(--shadow);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      pointer-events: auto;
+    }
+
+    .zone-drawer.open .zone-panel {
+      display: grid;
+    }
+
+    .zone-button {
+      min-height: 38px;
+      padding: 8px 9px;
+      font-size: 0.76rem;
+    }
+
+    .reticle {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 4;
+      width: 18px;
+      height: 18px;
+      border: 1px solid rgba(20, 33, 61, 0.56);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .reticle::before,
+    .reticle::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(20, 33, 61, 0.56);
+      transform: translate(-50%, -50%);
+    }
+
+    .reticle::before {
+      width: 1px;
+      height: 8px;
+    }
+
+    .reticle::after {
+      width: 8px;
+      height: 1px;
+    }
+
+    .loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(135, 206, 235, 0.76);
+      transition: opacity 260ms ease, visibility 260ms ease;
+    }
+
+    .loading.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-card {
+      width: min(420px, 100%);
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 20px 50px var(--shadow);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      text-align: center;
+    }
+
+    .loading-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+      line-height: 1.15;
+      color: var(--accent-dark);
+    }
+
+    .loading-card p {
+      margin: 0 0 16px;
+      color: rgba(20, 33, 61, 0.78);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .progress {
+      width: 100%;
+      height: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(20, 33, 61, 0.11);
+    }
+
+    .progress-bar {
+      width: 6%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--leaf));
+      transition: width 180ms ease;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(18, 28, 49, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms ease, visibility 220ms ease;
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .modal-backdrop.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal {
+      position: relative;
+      width: min(860px, 100%);
+      max-height: min(82vh, 820px);
+      overflow: auto;
+      border: 1px solid rgba(255, 231, 170, 0.82);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 250, 231, 0.94), rgba(255, 255, 255, 0.76)),
+        repeating-linear-gradient(90deg, rgba(159, 47, 39, 0.05) 0 1px, transparent 1px 18px);
+      box-shadow:
+        0 26px 80px rgba(12, 18, 31, 0.35),
+        inset 0 0 0 4px rgba(159, 47, 39, 0.08);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      transform: translateY(12px) scale(0.98);
+      transition: transform 220ms ease;
+    }
+
+    .modal::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(241, 196, 83, 0.28), transparent 22%),
+        radial-gradient(circle at 92% 8%, rgba(217, 72, 59, 0.18), transparent 20%),
+        linear-gradient(90deg, rgba(159, 47, 39, 0.25), transparent 18%, transparent 82%, rgba(159, 47, 39, 0.2));
+      mix-blend-mode: multiply;
+      opacity: 0.72;
+    }
+
+    .modal > * {
+      position: relative;
+    }
+
+    .modal-backdrop.visible .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px 16px 72px;
+      border-bottom: 1px solid rgba(159, 47, 39, 0.18);
+      background:
+        linear-gradient(90deg, rgba(159, 47, 39, 0.13), rgba(255, 255, 255, 0.58)),
+        rgba(255, 255, 255, 0.66);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .modal-header::before {
+      content: "";
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--accent);
+      border-radius: 999px;
+      background:
+        linear-gradient(45deg, transparent 43%, var(--accent) 44% 56%, transparent 57%),
+        linear-gradient(-45deg, transparent 43%, var(--accent-dark) 44% 56%, transparent 57%),
+        rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 18px rgba(159, 47, 39, 0.18);
+    }
+
+    .modal-header::after {
+      content: "MISSION DOSSIER";
+      position: absolute;
+      right: 22px;
+      bottom: -11px;
+      padding: 3px 8px;
+      border: 1px solid rgba(159, 47, 39, 0.22);
+      border-radius: 999px;
+      background: rgba(255, 250, 231, 0.92);
+      color: rgba(159, 47, 39, 0.72);
+      font-size: 0.64rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .modal-kicker {
+      margin: 0 0 4px;
+      color: var(--accent-dark);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      margin: 0;
+      color: #111c31;
+      font-size: clamp(1.65rem, 4vw, 2.55rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .close {
+      min-width: 92px;
+      height: 38px;
+      border: 1px solid rgba(159, 47, 39, 0.32);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 243, 210, 0.86));
+      color: var(--accent-dark);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    .close:hover,
+    .close:focus-visible {
+      border-color: rgba(159, 47, 39, 0.55);
+      background: rgba(255, 255, 255, 0.94);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .modal-body {
+      position: relative;
+      padding: 28px 22px 24px;
+      color: rgba(20, 33, 61, 0.9);
+      font-size: 0.98rem;
+      line-height: 1.65;
+    }
+
+    .modal-body p {
+      margin: 0 0 14px;
+    }
+
+    .modal-body > p:first-child {
+      color: #111c31;
+      font-size: 1.05rem;
+      font-weight: 850;
+    }
+
+    .modal-body a {
+      color: var(--accent-dark);
+      font-weight: 800;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(159, 47, 39, 0.38);
+    }
+
+    .modal-body a:hover,
+    .modal-body a:focus-visible {
+      border-bottom-color: var(--accent-dark);
+      outline: none;
+    }
+
+    .empty-state {
+      margin: 0;
+      color: rgba(20, 33, 61, 0.64);
+      font-weight: 800;
+    }
+
+    .mission-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .mission-list li {
+      position: relative;
+      min-height: 32px;
+      padding: 6px 10px 6px 30px;
+      border: 1px solid rgba(20, 33, 61, 0.08);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.48);
+      font-weight: 700;
+    }
+
+    .mission-list li::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 15px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(217, 72, 59, 0.12);
+    }
+
+    .social-actions,
+    .link-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .social-action,
+    .pill-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 8px 13px;
+      border: 1px solid rgba(159, 47, 39, 0.2);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(217, 72, 59, 0.95), rgba(159, 47, 39, 0.94));
+      color: white !important;
+      box-shadow: 0 8px 18px rgba(20, 33, 61, 0.08);
+      font-weight: 900;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+      transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+    }
+
+    .social-action::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 0 4px rgba(241, 196, 83, 0.22);
+    }
+
+    .social-action:hover,
+    .social-action:focus-visible,
+    .pill-link:hover,
+    .pill-link:focus-visible {
+      filter: saturate(110%);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(159, 47, 39, 0.22);
+      outline: none;
+    }
+
+    .skill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .skill-card,
+    .project-card,
+    .timeline-item,
+    .education-card {
+      border: 1px solid rgba(159, 47, 39, 0.16);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 247, 222, 0.58));
+      box-shadow: 0 12px 28px rgba(20, 33, 61, 0.09);
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .skill-card {
+      position: relative;
+      padding: 14px;
+    }
+
+    .skill-card:hover,
+    .project-card:hover,
+    .timeline-item:hover,
+    .education-card:hover,
+    .skill-card:focus-within,
+    .project-card:focus-within {
+      border-color: rgba(159, 47, 39, 0.36);
+      box-shadow: 0 18px 36px rgba(20, 33, 61, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .skill-count {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      margin-bottom: 8px;
+      padding: 2px 8px;
+      border: 1px solid rgba(47, 125, 99, 0.18);
+      border-radius: 999px;
+      background: rgba(47, 125, 99, 0.1);
+      color: #215a48;
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+
+    .skill-card h3,
+    .project-card h3,
+    .timeline-item h3,
+    .education-card h3 {
+      margin: 0 0 8px;
+      color: #111c31;
+      font-size: 1rem;
+      line-height: 1.25;
+    }
+
+    .skill-card ul,
+    .project-card ul,
+    .timeline-item ul,
+    .education-card ul {
+      margin: 0;
+      padding-left: 19px;
+    }
+
+    .skill-card ul {
+      display: grid;
+      gap: 6px;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .skill-card li {
+      min-height: 28px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.52);
+      font-weight: 750;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-item {
+      position: relative;
+      padding: 16px 16px 16px 50px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      top: 20px;
+      width: 14px;
+      height: 14px;
+      border: 3px solid var(--accent);
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 0 6px rgba(217, 72, 59, 0.12);
+    }
+
+    .timeline-item .dates {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: rgba(20, 33, 61, 0.7);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .project-card,
+    .education-card {
+      padding: 16px;
+    }
+
+    .project-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .project-card::after {
+      content: "MISSION";
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      color: rgba(159, 47, 39, 0.22);
+      font-size: 0.68rem;
+      font-weight: 950;
+      letter-spacing: 0.08em;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0;
+    }
+
+    .tag {
+      padding: 4px 8px;
+      border: 1px solid rgba(47, 125, 99, 0.18);
+      border-radius: 999px;
+      background: rgba(47, 125, 99, 0.1);
+      color: #215a48;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .modal-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px 18px;
+      border-top: 1px solid rgba(159, 47, 39, 0.16);
+      background:
+        linear-gradient(180deg, rgba(255, 250, 231, 0.65), rgba(255, 250, 231, 0.94));
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+    }
+
+    .modal-nav-button {
+      min-height: 38px;
+      padding: 8px 13px;
+      border: 1px solid rgba(20, 33, 61, 0.16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.74);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    .modal-nav-button.primary {
+      border-color: rgba(159, 47, 39, 0.28);
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: white;
+      box-shadow: 0 12px 26px rgba(159, 47, 39, 0.2);
+    }
+
+    .modal-nav-button:hover,
+    .modal-nav-button:focus-visible {
+      border-color: rgba(159, 47, 39, 0.42);
+      background: rgba(255, 255, 255, 0.94);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .modal-nav-button.primary:hover,
+    .modal-nav-button.primary:focus-visible {
+      background: linear-gradient(135deg, #e85d4b, var(--accent-dark));
+    }
+
+    .error {
+      color: #8c241e;
+      font-weight: 800;
+    }
+
+    @media (max-width: 720px) {
+      .hud {
+        top: 12px;
+        left: 12px;
+        width: calc(100vw - 24px);
+        padding: 12px 13px;
+      }
+
+      .status {
+        right: 12px;
+        bottom: 12px;
+        max-width: calc(100vw - 24px);
+      }
+
+      body.zone-drawer-open .status {
+        bottom: 134px;
+      }
+
+      .top-actions {
+        top: auto;
+        right: 12px;
+        bottom: 72px;
+        max-width: calc(100vw - 24px);
+      }
+
+      .zone-drawer {
+        bottom: 12px;
+        width: calc(100vw - 24px);
+      }
+
+      .zone-panel {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .modal-backdrop {
+        padding: 14px;
+      }
+
+      .modal {
+        max-height: 82vh;
+      }
+
+      .modal-header {
+        padding: 16px 16px 12px 62px;
+      }
+
+      .modal-body {
+        padding: 16px;
+      }
+
+      .skill-grid,
+      .project-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .close {
+        min-width: 78px;
+      }
+
+      .modal-actions {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 12px 14px 14px;
+      }
+
+      .modal-nav-button {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body class="not-started">
+  <canvas id="scene" aria-label="Interactive first-person 3D portfolio resume"></canvas>
+
+  <aside class="hud" aria-label="Controls">
+    <strong>Controls:</strong> Use WASD or Arrow Keys to walk the highlighted village streets. Click the scene once for 360 mouse-look, Esc to release, and click any resume signpost to open it.
+  </aside>
+
+  <nav class="top-actions" aria-label="Experience controls">
+    <button id="resetButton" class="action-button" type="button">Replay</button>
+    <button id="lookButton" class="action-button" type="button">360 Look</button>
+    <button id="modalModeButton" class="action-button" type="button">Modals: Auto once</button>
+    <button id="musicButton" class="action-button" type="button">Music: On</button>
+  </nav>
+
+  <div class="reticle" aria-hidden="true"></div>
+
+  <div class="status" aria-live="polite">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span id="statusText">Opening the gates to Radhay's Hidden Code Village...</span>
+  </div>
+
+  <div id="loading" class="loading" role="status" aria-live="polite">
+    <div class="loading-card">
+      <h1>Radhay's Hidden Code Village</h1>
+      <p id="loadingText">Preparing the chakra roads, mission dossiers, and engineering scrolls...</p>
+      <div class="progress" aria-hidden="true">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <button id="startButton" class="start-button" type="button" disabled>Enter the Village</button>
+    </div>
+  </div>
+
+  <nav id="zoneDrawer" class="zone-drawer" aria-label="Resume zone navigation">
+    <button id="zoneToggle" class="zone-toggle" type="button" aria-expanded="false">Explore all zones</button>
+    <div id="zonePanel" class="zone-panel"></div>
+  </nav>
+
+  <div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-header">
+        <div>
+          <p id="modalKicker" class="modal-kicker"></p>
+          <h2 id="modalTitle" class="modal-title"></h2>
+        </div>
+        <button id="closeModal" class="close" type="button" aria-label="Close resume popup">Close [X]</button>
+      </header>
+      <div id="modalBody" class="modal-body"></div>
+      <footer class="modal-actions" aria-label="Resume modal navigation">
+        <button id="modalPrev" class="modal-nav-button" type="button">Previous Mission</button>
+        <button id="modalNext" class="modal-nav-button primary" type="button">Next Mission</button>
+      </footer>
+    </section>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const canvas = document.getElementById("scene");
+    const loading = document.getElementById("loading");
+    const loadingText = document.getElementById("loadingText");
+    const progressBar = document.getElementById("progressBar");
+    const startButton = document.getElementById("startButton");
+    const statusText = document.getElementById("statusText");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalKicker = document.getElementById("modalKicker");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const closeModalButton = document.getElementById("closeModal");
+    const modalPrevButton = document.getElementById("modalPrev");
+    const modalNextButton = document.getElementById("modalNext");
+    const resetButton = document.getElementById("resetButton");
+    const lookButton = document.getElementById("lookButton");
+    const modalModeButton = document.getElementById("modalModeButton");
+    const musicButton = document.getElementById("musicButton");
+    const zoneDrawer = document.getElementById("zoneDrawer");
+    const zoneToggle = document.getElementById("zoneToggle");
+    const zonePanel = document.getElementById("zonePanel");
+
+    const WORLD_FILE = "./assets/models/village.glb";
+    const RESUME_MARKDOWN_FILE = "./content/resume.md";
+    const MODAL_SOUND_FILE = "./assets/audio/modal-open.mp3";
+    const BACKGROUND_MUSIC_FILE = "./assets/audio/background-theme.mp3";
+    const SKY_COLOR = 0x87ceeb;
+    const WORLD_TARGET_SPAN = 76;
+    const EYE_LEVEL = 1.35;
+    const GROUND_FALLBACK_Y = 4.5;
+    const RAYCAST_START_Y = 90;
+    const PLAYER_RADIUS = 0.5;
+    const NAVMESH_PADDING = 0.14;
+    const NAVMESH_EDGE_SLOP = 1.15;
+    const NAVMESH_CENTER_PULL = 0.32;
+    const UNSTICK_SEARCH_RADIUS = 8;
+    const MOVE_SPEED = 10.5;
+    const PATH_SURFACE_OFFSET = 0.07;
+    const MOUSE_SENSITIVITY = 0.0024;
+    const TOUCH_SENSITIVITY = 0.004;
+    const EDGE_LOOK_MARGIN_RATIO = 0.08;
+    const EDGE_LOOK_YAW_SPEED = 2.6;
+    const EDGE_LOOK_PITCH_SPEED = 1.55;
+    const PITCH_LIMIT = Math.PI / 2 - 0.12;
+    const EMPTY_CONTENT_MESSAGE = "No content configured in resume.md yet.";
+    const ZONE_REOPEN_MARGIN = 1.15;
+    const CLICK_ZONE_PIXEL_RADIUS = 86;
+    const MODAL_SOUND_VOLUME = 0.72;
+    const BACKGROUND_MUSIC_VOLUME = 0.24;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(SKY_COLOR);
+    scene.fog = new THREE.Fog(SKY_COLOR, 88, 160);
+
+    const modalSound = new Audio(MODAL_SOUND_FILE);
+    modalSound.preload = "auto";
+    modalSound.volume = MODAL_SOUND_VOLUME;
+
+    const backgroundMusic = new Audio(BACKGROUND_MUSIC_FILE);
+    backgroundMusic.preload = "auto";
+    backgroundMusic.loop = true;
+    backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
+
+    const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 500);
+    camera.position.set(-31, GROUND_FALLBACK_Y + EYE_LEVEL, -5.5);
+    camera.rotation.order = "YXZ";
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance"
+    });
+    renderer.setClearColor(SKY_COLOR, 1);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const hemiLight = new THREE.HemisphereLight(0xe9fbff, 0xc8a76f, 2.25);
+    scene.add(hemiLight);
+
+    const sun = new THREE.DirectionalLight(0xffffff, 2.65);
+    sun.position.set(-22, 44, 24);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -56;
+    sun.shadow.camera.right = 56;
+    sun.shadow.camera.top = 56;
+    sun.shadow.camera.bottom = -56;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 110;
+    scene.add(sun);
+
+    const routeNodes = {
+      start: routeNode(-31, -5.5, 2.95, 2.55),
+      about: routeNode(-28, -4, 3.35, 2.85),
+      outerGarden: routeNode(-34.0, -2.4, 2.82, 3.2),
+      outerGardenTurn: routeNode(-31.3, 1.5, 3.0, 3.35),
+      outerGateGarden: routeNode(-27.0, 0.45, 3.28, 3.05),
+      gate: routeNode(-24, -2.5, 3.48, 2.45),
+      innerGate: routeNode(-18.2, 0.4, 3.9, 2.45),
+      mountainWest: routeNode(-13.4, -3.55, 3.82, 3.3),
+      upperCourt: routeNode(-12.0, -1.0, 3.9, 3.2),
+      mountainMid: routeNode(-7.1, -3.35, 4.0, 3.55),
+      lookoutWalk: routeNode(-5.2, -0.2, 4.05, 3.3),
+      mountainEast: routeNode(0.1, -2.25, 4.08, 3.55),
+      roundCourt: routeNode(1.7, 1.4, 4.12, 3.6),
+      academySide: routeNode(4.9, 2.85, 4.18, 3.45),
+      entryBend: routeNode(-14.9, 2.6, 3.88, 2.55),
+      westFork: routeNode(-18.3, 5.6, 3.5, 3.15),
+      westCourt: routeNode(-19.6, 10.1, 3.25, 3.1),
+      canalCourt: routeNode(-15.2, 13.7, 3.25, 3.1),
+      plazaEntry: routeNode(-11.4, 4.2, 3.9, 3.0),
+      skillsNorthCourt: routeNode(-6.8, 3.05, 4.22, 3.55),
+      skills: routeNode(-7.3, 5.8, 4.34, 3.05),
+      skillsSideLane: routeNode(-5.9, 8.55, 4.12, 3.35),
+      market: routeNode(-2.2, 6.8, 4.32, 3.15),
+      marketBackLane: routeNode(-0.7, 9.55, 4.18, 3.35),
+      eastLane: routeNode(3.8, 7.1, 4.3, 3.0),
+      projects: routeNode(8.3, 8.2, 4.35, 2.95),
+      southPlaza: routeNode(3.3, 11.2, 4.12, 3.2),
+      experience: routeNode(8.0, 12.3, 4.18, 2.95),
+      centralTurn: routeNode(-4.4, 11.0, 3.95, 3.25),
+      shrineBend: routeNode(-8.4, 9.2, 3.85, 3.05),
+      garden: routeNode(-8.9, 13.0, 3.7, 3.0),
+      lowerStreet: routeNode(-6.4, 16.0, 3.45, 3.15),
+      education: routeNode(-11.8, 16.1, 3.38, 3.05),
+      festivalGate: routeNode(0.2, 16.8, 3.45, 3.25),
+      arenaWest: routeNode(4.0, 18.8, 3.2, 3.2),
+      arenaSouth: routeNode(7.3, 21.0, 3.05, 3.5),
+      arenaEast: routeNode(10.6, 18.0, 3.18, 3.25),
+    };
+
+    // These connected route edges form the walkable street-view graph.
+    // Movement and click-to-zone travel follow these edges instead of cutting through geometry.
+    const routeEdges = [
+      routeEdge("start-about", "start", "about", 2.6),
+      routeEdge("start-outer-garden", "start", "outerGarden", 3.0),
+      routeEdge("about-outer-garden", "about", "outerGarden", 3.05),
+      routeEdge("outer-garden-turn", "outerGarden", "outerGardenTurn", 3.15),
+      routeEdge("outer-turn-gate-garden", "outerGardenTurn", "outerGateGarden", 3.05),
+      routeEdge("outer-garden-gate", "outerGateGarden", "gate", 2.85),
+      routeEdge("about-gate", "about", "gate", 2.55),
+      routeEdge("gate-inner", "gate", "innerGate", 2.5),
+      routeEdge("inner-entry-bend", "innerGate", "entryBend", 2.65),
+      routeEdge("inner-upper-court", "innerGate", "upperCourt", 2.65),
+      routeEdge("inner-mountain-west", "innerGate", "mountainWest", 2.9),
+      routeEdge("upper-mountain-west", "upperCourt", "mountainWest", 3.15),
+      routeEdge("mountain-west-mid", "mountainWest", "mountainMid", 3.2),
+      routeEdge("mountain-mid-lookout", "mountainMid", "lookoutWalk", 3.2),
+      routeEdge("mountain-mid-east", "mountainMid", "mountainEast", 3.2),
+      routeEdge("mountain-east-round", "mountainEast", "roundCourt", 3.15),
+      routeEdge("mountain-east-academy", "mountainEast", "academySide", 3.05),
+      routeEdge("academy-round", "academySide", "roundCourt", 3.05),
+      routeEdge("academy-east-lane", "academySide", "eastLane", 3.0),
+      routeEdge("upper-lookout", "upperCourt", "lookoutWalk", 2.85),
+      routeEdge("lookout-round-court", "lookoutWalk", "roundCourt", 3.0),
+      routeEdge("round-market", "roundCourt", "market", 2.9),
+      routeEdge("round-east-lane", "roundCourt", "eastLane", 2.85),
+      routeEdge("entry-plaza", "entryBend", "plazaEntry", 2.9),
+      routeEdge("entry-west-fork", "entryBend", "westFork", 2.75),
+      routeEdge("west-fork-west-court", "westFork", "westCourt", 2.95),
+      routeEdge("west-court-canal", "westCourt", "canalCourt", 2.85),
+      routeEdge("canal-garden", "canalCourt", "garden", 2.85),
+      routeEdge("canal-education", "canalCourt", "education", 2.85),
+      routeEdge("plaza-skills", "plazaEntry", "skills", 3.0),
+      routeEdge("plaza-skills-north", "plazaEntry", "skillsNorthCourt", 3.0),
+      routeEdge("skills-north-skills", "skillsNorthCourt", "skills", 3.15),
+      routeEdge("skills-north-market", "skillsNorthCourt", "market", 3.05),
+      routeEdge("skills-north-round", "skillsNorthCourt", "roundCourt", 3.05),
+      routeEdge("skills-market", "skills", "market", 3.1),
+      routeEdge("skills-side-lane", "skills", "skillsSideLane", 3.2),
+      routeEdge("skills-side-central", "skillsSideLane", "centralTurn", 3.25),
+      routeEdge("skills-side-market", "skillsSideLane", "market", 3.15),
+      routeEdge("skills-side-back-lane", "skillsSideLane", "marketBackLane", 3.15),
+      routeEdge("market-back-lane", "market", "marketBackLane", 3.15),
+      routeEdge("back-lane-south-plaza", "marketBackLane", "southPlaza", 3.2),
+      routeEdge("back-lane-east-lane", "marketBackLane", "eastLane", 3.0),
+      routeEdge("plaza-market", "plazaEntry", "market", 3.0),
+      routeEdge("market-east-lane", "market", "eastLane", 3.0),
+      routeEdge("east-lane-projects", "eastLane", "projects", 2.85),
+      routeEdge("projects-experience", "projects", "experience", 2.75),
+      routeEdge("projects-south-plaza", "projects", "southPlaza", 2.8),
+      routeEdge("south-plaza-experience", "southPlaza", "experience", 2.9),
+      routeEdge("market-south-plaza", "market", "southPlaza", 3.05),
+      routeEdge("south-plaza-central", "southPlaza", "centralTurn", 3.15),
+      routeEdge("central-market", "centralTurn", "market", 2.95),
+      routeEdge("central-shrine", "centralTurn", "shrineBend", 3.15),
+      routeEdge("shrine-plaza", "shrineBend", "plazaEntry", 2.85),
+      routeEdge("shrine-garden", "shrineBend", "garden", 3.05),
+      routeEdge("garden-lower-street", "garden", "lowerStreet", 3.1),
+      routeEdge("lower-street-education", "lowerStreet", "education", 3.05),
+      routeEdge("education-garden", "education", "garden", 2.95),
+      routeEdge("lower-street-south-plaza", "lowerStreet", "southPlaza", 3.0),
+      routeEdge("lower-street-festival", "lowerStreet", "festivalGate", 3.05),
+      routeEdge("festival-arena-west", "festivalGate", "arenaWest", 2.9),
+      routeEdge("arena-west-south", "arenaWest", "arenaSouth", 2.8),
+      routeEdge("arena-south-east", "arenaSouth", "arenaEast", 2.85),
+      routeEdge("arena-east-south-plaza", "arenaEast", "southPlaza", 2.85),
+      routeEdge("arena-east-experience", "arenaEast", "experience", 2.7)
+    ];
+
+    const routeEdgesById = Object.fromEntries(routeEdges.map((edge) => [edge.id, edge]));
+    const routeAdjacency = buildRouteAdjacency(routeEdges);
+
+    // The path helpers are still used for height sampling and marker placement.
+    const streetPaths = [
+      ...routeEdges.map((edge) => {
+        const a = routeNodes[edge.a];
+        const b = routeNodes[edge.b];
+        return pathSegment(edge.id, a.x, a.z, b.x, b.z, edge.radius, a.ground, b.ground);
+      }),
+      ...Object.entries(routeNodes).map(([id, node]) => pathDisc(id, node.x, node.z, Math.max(2.1, node.radius || 2.2), node.ground))
+    ];
+
+    const resumeZones = [
+      createResumeZone({
+        id: "about",
+        title: "ABOUT ME",
+        location: "Village Entrance / Main Gate",
+        nodeId: "about",
+        anchor: routeAnchor("about", 0.25, -1.25),
+        groundHint: routeNodes.about.ground,
+        triggerRadius: 3.0,
+        resumeNodeId: "about",
+        exitTo: "gate",
+        heading: -2.08,
+        color: 0xd9483b
+      }),
+      createResumeZone({
+        id: "skills",
+        title: "TECHNICAL SKILLS",
+        location: "Market Square / Courtyard",
+        nodeId: "skills",
+        anchor: routeAnchor("skills", -0.35, 1.05),
+        groundHint: routeNodes.skills.ground,
+        triggerRadius: 3.25,
+        resumeNodeId: "skills",
+        exitTo: "market",
+        heading: -1.45,
+        color: 0xf1c453
+      }),
+      createResumeZone({
+        id: "experience",
+        title: "EXPERIENCE",
+        location: "Traditional House / Dojo",
+        nodeId: "experience",
+        anchor: routeAnchor("experience", -0.85, 0.2),
+        groundHint: routeNodes.experience.ground,
+        triggerRadius: 3.1,
+        resumeNodeId: "experience",
+        exitTo: "southPlaza",
+        heading: 2.78,
+        color: 0x2f7d63
+      }),
+      createResumeZone({
+        id: "projects",
+        title: "PROJECTS",
+        location: "Shrine / Scenic Point",
+        nodeId: "projects",
+        anchor: routeAnchor("projects", -0.85, 0.35),
+        groundHint: routeNodes.projects.ground,
+        triggerRadius: 3.05,
+        resumeNodeId: "projects",
+        exitTo: "eastLane",
+        heading: 2.15,
+        color: 0x5d74b8
+      }),
+      createResumeZone({
+        id: "education",
+        title: "EDUCATION",
+        location: "Village Temple / Garden",
+        nodeId: "education",
+        anchor: routeAnchor("education", 0.55, -0.45),
+        groundHint: routeNodes.education.ground,
+        triggerRadius: 3.2,
+        resumeNodeId: "education",
+        exitTo: "lowerStreet",
+        heading: 1.55,
+        color: 0x9f2f27
+      })
+    ];
+
+    const keys = new Set();
+    const clock = new THREE.Clock();
+    const moveVector = new THREE.Vector3();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const nextPosition = new THREE.Vector3();
+    const rayOrigin = new THREE.Vector3();
+    const rayDirection = new THREE.Vector3(0, -1, 0);
+    const groundRaycaster = new THREE.Raycaster();
+    const clickRaycaster = new THREE.Raycaster();
+    const wallRaycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const projectedZonePoint = new THREE.Vector3();
+    const wallNormalMatrix = new THREE.Matrix3();
+    const wallNormal = new THREE.Vector3();
+    const wallProbeOrigin = new THREE.Vector3();
+    const wallProbeDirection = new THREE.Vector3();
+    const desiredMove2D = new THREE.Vector2();
+    const guidedMove2D = new THREE.Vector2();
+    const pathTangent2D = new THREE.Vector2();
+    const currentRoutePoint = new THREE.Vector3();
+    const routeTravelDirection = new THREE.Vector2();
+    const navProbePoint = new THREE.Vector2();
+    const navClosestPoint = new THREE.Vector2();
+    const navBestPoint = new THREE.Vector2();
+    const navMoveDelta = new THREE.Vector3();
+    const navCandidateA = new THREE.Vector3();
+    const navCandidateB = new THREE.Vector3();
+    const navCandidateC = new THREE.Vector3();
+    const navCandidateD = new THREE.Vector3();
+    const walkableMeshes = [];
+    const clickableMarkers = [];
+    const drag = {
+      active: false,
+      pointerId: null,
+      x: 0,
+      y: 0,
+      touch: false
+    };
+    const mouseLook = {
+      initialized: false,
+      x: 0,
+      y: 0
+    };
+
+    let yaw = -1.97;
+    let pitch = 0;
+    let modalOpen = false;
+    let activeZone = null;
+    let villageLoaded = false;
+    let markerGroup = null;
+    let navOverlayGroup = null;
+    let autoTravel = null;
+    let routeState = { edgeId: "start-about", t: 0 };
+    let modalCooldownUntil = 0;
+    let modalSoundUnlocked = false;
+    let pointerLocked = false;
+    let modalReturnState = null;
+    let gameStarted = false;
+    let modalMode = "once";
+    let backgroundMusicEnabled = true;
+
+    updateCameraRotation();
+    loadResumeContent();
+    loadVillage();
+    bindEvents();
+    populateZonePanel();
+    updateModalModeButton();
+    updateMusicButton();
+    animate();
+
+    function createResumeZone(config) {
+      return {
+        ...config,
+        dismissedUntilExit: false,
+        openedOnce: false,
+        wasInside: false,
+        body: ""
+      };
+    }
+
+    function routeNode(x, z, ground, radius = 2.25) {
+      return { x, z, ground, radius };
+    }
+
+    function routeAnchor(id, offsetX = 0, offsetZ = 0) {
+      const node = routeNodes[id];
+      return new THREE.Vector3(node.x + offsetX, 0, node.z + offsetZ);
+    }
+
+    function routeEdge(id, a, b, radius) {
+      return { id, a, b, radius, length: distanceBetweenNodes(a, b) };
+    }
+
+    function distanceBetweenNodes(aId, bId) {
+      const a = routeNodes[aId];
+      const b = routeNodes[bId];
+      return Math.hypot(b.x - a.x, b.z - a.z);
+    }
+
+    function buildRouteAdjacency(edges) {
+      const adjacency = {};
+
+      for (const id of Object.keys(routeNodes)) {
+        adjacency[id] = [];
+      }
+
+      for (const edge of edges) {
+        adjacency[edge.a].push({ edgeId: edge.id, to: edge.b });
+        adjacency[edge.b].push({ edgeId: edge.id, to: edge.a });
+      }
+
+      return adjacency;
+    }
+
+    function pathSegment(name, ax, az, bx, bz, radius, groundA, groundB) {
+      return {
+        name,
+        type: "segment",
+        a: new THREE.Vector2(ax, az),
+        b: new THREE.Vector2(bx, bz),
+        radius,
+        groundA,
+        groundB
+      };
+    }
+
+    function pathDisc(name, x, z, radius, ground) {
+      return {
+        name,
+        type: "disc",
+        center: new THREE.Vector2(x, z),
+        radius,
+        ground
+      };
+    }
+
+    function loadVillage() {
+      const loader = new GLTFLoader();
+
+      loader.load(
+        WORLD_FILE,
+        (gltf) => {
+          const village = gltf.scene;
+          village.name = "Old Japan Village";
+
+          normalizeVillage(village);
+          walkableMeshes.length = 0;
+
+          village.traverse((object) => {
+            if (!object.isMesh) return;
+            walkableMeshes.push(object);
+            object.castShadow = true;
+            object.receiveShadow = true;
+
+            if (object.material) {
+              object.material.side = THREE.DoubleSide;
+              object.material.needsUpdate = true;
+            }
+          });
+
+          scene.add(village);
+          village.updateMatrixWorld(true);
+          villageLoaded = true;
+          placeCameraOnGround();
+          createNavOverlay();
+          createZoneMarkers();
+          progressBar.style.width = "100%";
+          loadingText.textContent = "The village gates are open. Your engineering mission begins here.";
+          startButton.disabled = false;
+          statusText.textContent = "Ready. Press Enter the Village to begin outside the main gate.";
+        },
+        (event) => {
+          if (!event.total) {
+            progressBar.style.width = "48%";
+            loadingText.textContent = "Preparing Radhay's Hidden Code Village...";
+            return;
+          }
+
+          const percent = Math.max(6, Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          progressBar.style.width = `${percent}%`;
+          loadingText.textContent = `Preparing Radhay's Hidden Code Village... ${percent}%`;
+        },
+        (error) => {
+          console.error(error);
+          progressBar.style.width = "100%";
+          loadingText.innerHTML = `
+            <span class="error">Could not load the village model.</span><br />
+            Keep <code>index.html</code> and <code>assets/models/village.glb</code> in the repo, then open this through a local server.
+          `;
+          statusText.textContent = "Village asset failed to load.";
+        }
+      );
+    }
+
+    function normalizeVillage(village) {
+      village.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(village);
+      const size = box.getSize(new THREE.Vector3());
+      const horizontalSpan = Math.max(size.x, size.z, 0.0001);
+      const scale = WORLD_TARGET_SPAN / horizontalSpan;
+
+      village.scale.setScalar(scale);
+      village.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(village);
+      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+
+      village.position.x -= scaledCenter.x;
+      village.position.z -= scaledCenter.z;
+      village.position.y -= scaledBox.min.y;
+      village.updateMatrixWorld(true);
+    }
+
+    async function loadResumeContent() {
+      try {
+        const response = await fetch(RESUME_MARKDOWN_FILE, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const markdown = await response.text();
+        applyResumeMarkdown(markdown);
+      } catch (error) {
+        console.info("content/resume.md was not loaded; resume sections will stay empty.", error);
+      }
+    }
+
+    function applyResumeMarkdown(markdown) {
+      const sections = parseResumeMarkdownSections(markdown);
+
+      for (const zone of resumeZones) {
+        const section = sections[zone.id];
+        if (!section) continue;
+
+        const parsed = splitSectionMetadata(section.lines);
+        if (parsed.metadata.location) {
+          zone.location = parsed.metadata.location;
+        }
+
+        const html = renderResumeMarkdown(zone.id, parsed.lines);
+        if (html.trim()) {
+          zone.body = html;
+        }
+      }
+    }
+
+    function parseResumeMarkdownSections(markdown) {
+      const sections = {};
+      let current = null;
+
+      for (const rawLine of markdown.split(/\r?\n/)) {
+        const heading = rawLine.match(/^##\s+(.+?)\s*$/);
+        if (heading) {
+          const title = heading[1].trim();
+          const id = zoneIdFromHeading(title);
+          current = id ? { title, lines: [] } : null;
+          if (id) sections[id] = current;
+          continue;
+        }
+
+        if (current) current.lines.push(rawLine);
+      }
+
+      return sections;
+    }
+
+    function zoneIdFromHeading(title) {
+      const key = title.toLowerCase().replace(/[^a-z]/g, "");
+      if (key.includes("about")) return "about";
+      if (key.includes("skill")) return "skills";
+      if (key.includes("experience")) return "experience";
+      if (key.includes("project")) return "projects";
+      if (key.includes("education")) return "education";
+      return "";
+    }
+
+    function splitSectionMetadata(lines) {
+      const metadata = {};
+      const bodyLines = [];
+
+      for (const line of lines) {
+        const match = line.match(/^([A-Za-z][A-Za-z\s]+):\s*(.+)$/);
+        if (match && bodyLines.length === 0) {
+          metadata[match[1].trim().toLowerCase()] = match[2].trim();
+          continue;
+        }
+
+        bodyLines.push(line);
+      }
+
+      return { metadata, lines: bodyLines };
+    }
+
+    function renderResumeMarkdown(zoneId, lines) {
+      const tokens = tokenizeMarkdown(lines);
+
+      if (zoneId === "skills") return renderSkillsMarkdown(tokens);
+      if (zoneId === "experience") return renderExperienceMarkdown(tokens);
+      if (zoneId === "projects") return renderProjectsMarkdown(tokens);
+      if (zoneId === "education") return renderEducationMarkdown(tokens);
+
+      return renderGenericMarkdown(tokens);
+    }
+
+    function tokenizeMarkdown(lines) {
+      const tokens = [];
+      let paragraph = [];
+      let list = [];
+
+      const flushParagraph = () => {
+        if (!paragraph.length) return;
+        tokens.push({ type: "paragraph", text: paragraph.join(" ") });
+        paragraph = [];
+      };
+
+      const flushList = () => {
+        if (!list.length) return;
+        tokens.push({ type: "list", items: list });
+        list = [];
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+
+        if (!line) {
+          flushParagraph();
+          flushList();
+          continue;
+        }
+
+        if (line.startsWith("### ")) {
+          flushParagraph();
+          flushList();
+          tokens.push({ type: "heading", text: line.slice(4).trim() });
+          continue;
+        }
+
+        const listItem = line.match(/^[-*]\s+(.+)$/);
+        if (listItem) {
+          flushParagraph();
+          list.push(listItem[1].trim());
+          continue;
+        }
+
+        const tags = line.match(/^Tags:\s*(.+)$/i);
+        if (tags) {
+          flushParagraph();
+          flushList();
+          tokens.push({
+            type: "tags",
+            items: tags[1].split(",").map((item) => item.trim()).filter(Boolean)
+          });
+          continue;
+        }
+
+        const dates = line.match(/^Dates?:\s*(.+)$/i);
+        if (dates) {
+          flushParagraph();
+          flushList();
+          tokens.push({ type: "dates", text: dates[1].trim() });
+          continue;
+        }
+
+        paragraph.push(line);
+      }
+
+      flushParagraph();
+      flushList();
+      return tokens;
+    }
+
+    function renderSkillsMarkdown(tokens) {
+      const cards = [];
+      let current = null;
+
+      for (const token of tokens) {
+        if (token.type === "heading") {
+          if (current) cards.push(current);
+          current = { title: token.text, items: [] };
+          continue;
+        }
+
+        if (token.type === "list" && current) {
+          current.items.push(...token.items);
+        }
+      }
+
+      if (current) cards.push(current);
+      if (!cards.length) return renderGenericMarkdown(tokens);
+
+      return `<div class="skill-grid">${cards.map((card) => `
+        <article class="skill-card">
+          <span class="skill-count">${card.items.length} item${card.items.length === 1 ? "" : "s"}</span>
+          <h3>${renderInlineMarkdown(card.title)}</h3>
+          <ul>${card.items.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</ul>
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderExperienceMarkdown(tokens) {
+      const items = [];
+      let current = null;
+
+      for (const token of tokens) {
+        if (token.type === "heading") {
+          if (current) items.push(current);
+          current = { title: token.text, dates: "", bullets: [], paragraphs: [] };
+          continue;
+        }
+
+        if (!current) current = { title: "Experience", dates: "", bullets: [], paragraphs: [] };
+
+        if (token.type === "dates") current.dates = token.text;
+        if (token.type === "list") current.bullets.push(...token.items);
+        if (token.type === "paragraph") current.paragraphs.push(token.text);
+      }
+
+      if (current) items.push(current);
+      if (!items.length) return renderGenericMarkdown(tokens);
+
+      return `<div class="timeline">${items.map((item) => `
+        <article class="timeline-item">
+          <h3>${renderInlineMarkdown(item.title)}</h3>
+          ${item.dates ? `<span class="dates">${renderInlineMarkdown(item.dates)}</span>` : ""}
+          ${item.paragraphs.map((text) => `<p>${renderInlineMarkdown(text)}</p>`).join("")}
+          ${item.bullets.length ? `<ul>${item.bullets.map((bullet) => `<li>${renderInlineMarkdown(bullet)}</li>`).join("")}</ul>` : ""}
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderProjectsMarkdown(tokens) {
+      const projects = [];
+      let current = null;
+
+      for (const token of tokens) {
+        if (token.type === "heading") {
+          if (current) projects.push(current);
+          current = { title: token.text, tags: [], bullets: [], paragraphs: [] };
+          continue;
+        }
+
+        if (!current) current = { title: "Project", tags: [], bullets: [], paragraphs: [] };
+
+        if (token.type === "tags") current.tags.push(...token.items);
+        if (token.type === "list") current.bullets.push(...token.items);
+        if (token.type === "paragraph") current.paragraphs.push(token.text);
+      }
+
+      if (current) projects.push(current);
+      if (!projects.length) return renderGenericMarkdown(tokens);
+
+      return `<div class="project-grid">${projects.map((project) => `
+        <article class="project-card">
+          <h3>${renderInlineMarkdown(project.title)}</h3>
+          ${project.tags.length ? `<div class="tags">${project.tags.map((tag) => `<span class="tag">${renderInlineMarkdown(tag)}</span>`).join("")}</div>` : ""}
+          ${project.paragraphs.map((text) => `<p>${renderInlineMarkdown(text)}</p>`).join("")}
+          ${project.bullets.length ? `<ul>${project.bullets.map((bullet) => `<li>${renderInlineMarkdown(bullet)}</li>`).join("")}</ul>` : ""}
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderEducationMarkdown(tokens) {
+      if (!tokens.length) return "";
+      return `<article class="education-card">${renderGenericMarkdown(tokens)}</article>`;
+    }
+
+    function renderGenericMarkdown(tokens) {
+      return tokens.map((token) => {
+        if (token.type === "heading") return `<h3>${renderInlineMarkdown(token.text)}</h3>`;
+        if (token.type === "paragraph") return `<p>${renderInlineMarkdown(token.text)}</p>`;
+        if (token.type === "list") {
+          if (token.items.every((item) => parseMarkdownLink(item))) return renderSocialLinks(token.items);
+          return `<ul class="mission-list">${token.items.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("")}</ul>`;
+        }
+        if (token.type === "tags") return `<div class="tags">${token.items.map((tag) => `<span class="tag">${renderInlineMarkdown(tag)}</span>`).join("")}</div>`;
+        if (token.type === "dates") return `<span class="dates">${renderInlineMarkdown(token.text)}</span>`;
+        return "";
+      }).join("");
+    }
+
+    function renderSocialLinks(items) {
+      return `<div class="social-actions">${items.map((item) => {
+        const link = parseMarkdownLink(item);
+        return `<a class="social-action" href="${sanitizeUrl(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`;
+      }).join("")}</div>`;
+    }
+
+    function parseMarkdownLink(text) {
+      const match = String(text || "").trim().match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      return match ? { label: match[1].trim(), url: match[2].trim() } : null;
+    }
+
+    function renderInlineMarkdown(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+        const safeUrl = sanitizeUrl(url);
+        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      });
+      return html;
+    }
+
+    function sanitizeUrl(url) {
+      const trimmed = String(url || "").trim();
+      if (/^javascript:/i.test(trimmed)) return "#";
+      return escapeAttribute(trimmed);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeAttribute(value) {
+      return escapeHtml(value).replace(/"/g, "&quot;");
+    }
+
+    function createZoneMarkers() {
+      markerGroup = new THREE.Group();
+      markerGroup.name = "Resume Zone Markers";
+      scene.add(markerGroup);
+      clickableMarkers.length = 0;
+
+      for (const zone of resumeZones) {
+        const center = zone.anchor;
+        const groundY = getWalkableGroundYAt(center.x, center.z, zone.groundHint);
+        const color = zone.color;
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.15, 0.04, 12, 96),
+          new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.78,
+            depthWrite: false
+          })
+        );
+        ring.name = `${zone.title} Ground Marker`;
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(center.x, groundY + 0.065, center.z);
+        ring.userData.baseY = ring.position.y;
+        ring.userData.markerKind = "ring";
+        ring.userData.zone = zone;
+        ring.userData.pulseOffset = Math.random() * Math.PI * 2;
+        markerGroup.add(ring);
+        clickableMarkers.push(ring);
+
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.035, 1.35, 10),
+          new THREE.MeshStandardMaterial({
+            color: 0x5e4636,
+            roughness: 0.8,
+            metalness: 0
+          })
+        );
+        post.name = `${zone.title} Signpost Pole`;
+        post.position.set(center.x, groundY + 0.68, center.z);
+        post.castShadow = true;
+        post.receiveShadow = true;
+        markerGroup.add(post);
+
+        const label = makeLabelSprite(zone.title, color);
+        label.position.set(center.x, groundY + 1.55, center.z);
+        label.userData.baseY = label.position.y;
+        label.userData.markerKind = "label";
+        label.userData.zone = zone;
+        label.userData.pulseOffset = ring.userData.pulseOffset;
+        markerGroup.add(label);
+        clickableMarkers.push(label);
+      }
+    }
+
+    function createNavOverlay() {
+      if (navOverlayGroup) {
+        scene.remove(navOverlayGroup);
+      }
+
+      navOverlayGroup = new THREE.Group();
+      navOverlayGroup.name = "Highlighted Walkable Streets";
+      scene.add(navOverlayGroup);
+
+      const stripMaterial = new THREE.MeshBasicMaterial({
+        color: 0x11c5ff,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3
+      });
+
+      const nodeMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffe05c,
+        transparent: true,
+        opacity: 0.54,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3
+      });
+
+      const borderMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.98,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
+      });
+
+      const dashMaterial = new THREE.MeshBasicMaterial({
+        color: 0xfff4b8,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -5,
+        polygonOffsetUnits: -5
+      });
+
+      for (const edge of routeEdges) {
+        navOverlayGroup.add(createRoadRibbon(edge, stripMaterial.clone()));
+        navOverlayGroup.add(createRoadStripe(edge, -1, borderMaterial.clone()));
+        navOverlayGroup.add(createRoadStripe(edge, 1, borderMaterial.clone()));
+        navOverlayGroup.add(createRoadDashes(edge, dashMaterial.clone()));
+      }
+
+      for (const node of Object.values(routeNodes)) {
+        const circle = new THREE.Mesh(
+          new THREE.CircleGeometry(Math.max(0.9, node.radius - PLAYER_RADIUS), 48),
+          nodeMaterial.clone()
+        );
+        circle.rotation.x = -Math.PI / 2;
+        circle.position.set(node.x, getWalkableGroundYAt(node.x, node.z, node.ground) + PATH_SURFACE_OFFSET, node.z);
+        tagNavObject(circle, "node", nodeMaterial.opacity, null);
+        navOverlayGroup.add(circle);
+      }
+    }
+
+    function createRoadRibbon(edge, material, widthScale = 1, lateralOffset = 0) {
+      const a = routeNodes[edge.a];
+      const b = routeNodes[edge.b];
+      const samples = Math.max(3, Math.ceil(edge.length / 0.85));
+      const halfWidth = Math.max(0.08, (edge.radius - PLAYER_RADIUS) * widthScale);
+      const vertices = [];
+      const indices = [];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const length = Math.hypot(dx, dz) || 1;
+      const nx = -dz / length;
+      const nz = dx / length;
+
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const x = THREE.MathUtils.lerp(a.x, b.x, t);
+        const z = THREE.MathUtils.lerp(a.z, b.z, t);
+        const ground = THREE.MathUtils.lerp(a.ground, b.ground, t);
+        const y = getWalkableGroundYAt(x, z, ground) + PATH_SURFACE_OFFSET;
+        const centerX = x + nx * lateralOffset;
+        const centerZ = z + nz * lateralOffset;
+
+        vertices.push(centerX + nx * halfWidth, y, centerZ + nz * halfWidth);
+        vertices.push(centerX - nx * halfWidth, y, centerZ - nz * halfWidth);
+
+        if (i < samples) {
+          const base = i * 2;
+          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+
+      const mesh = new THREE.Mesh(geometry, material);
+      const kind = lateralOffset ? "border" : (widthScale < 0.2 ? "centerline" : "ribbon");
+      tagNavObject(mesh, kind, material.opacity, edge);
+      return mesh;
+    }
+
+    function createRoadStripe(edge, sideSign, material) {
+      const halfWidth = Math.max(0.8, edge.radius - PLAYER_RADIUS);
+      return createRoadRibbon(edge, material, 0.055, sideSign * (halfWidth + 0.1));
+    }
+
+    function createRoadDashes(edge, material) {
+      const group = new THREE.Group();
+      group.name = `${edge.id} Path Dashes`;
+
+      const a = routeNodes[edge.a];
+      const b = routeNodes[edge.b];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const length = Math.hypot(dx, dz) || 1;
+      const dashCount = Math.max(1, Math.floor(length / 3.4));
+      const dashLength = 0.72;
+      const dashWidth = 0.13;
+      const ux = dx / length;
+      const uz = dz / length;
+      const nx = -uz;
+      const nz = ux;
+
+      for (let i = 1; i <= dashCount; i++) {
+        const t = i / (dashCount + 1);
+        const x = THREE.MathUtils.lerp(a.x, b.x, t);
+        const z = THREE.MathUtils.lerp(a.z, b.z, t);
+        const ground = THREE.MathUtils.lerp(a.ground, b.ground, t);
+        const y = getWalkableGroundYAt(x, z, ground) + PATH_SURFACE_OFFSET + 0.012;
+        const halfLength = dashLength / 2;
+        const halfWidth = dashWidth / 2;
+
+        const vertices = [
+          x - ux * halfLength + nx * halfWidth, y, z - uz * halfLength + nz * halfWidth,
+          x + ux * halfLength + nx * halfWidth, y, z + uz * halfLength + nz * halfWidth,
+          x - ux * halfLength - nx * halfWidth, y, z - uz * halfLength - nz * halfWidth,
+          x + ux * halfLength - nx * halfWidth, y, z + uz * halfLength - nz * halfWidth
+        ];
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+        geometry.setIndex([0, 2, 1, 1, 2, 3]);
+        geometry.computeVertexNormals();
+
+        const dash = new THREE.Mesh(geometry, material.clone());
+        tagNavObject(dash, "dash", material.opacity, edge, i * 0.42);
+        group.add(dash);
+      }
+
+      return group;
+    }
+
+    function tagNavObject(object, kind, baseOpacity, edge = null, pulseOffset = Math.random() * Math.PI * 2) {
+      object.renderOrder = 3;
+      object.userData.routeKind = kind;
+      object.userData.baseOpacity = baseOpacity;
+      object.userData.routePulseOffset = pulseOffset;
+
+      if (edge) {
+        const a = routeNodes[edge.a];
+        const b = routeNodes[edge.b];
+        object.userData.routeEdge = {
+          ax: a.x,
+          az: a.z,
+          bx: b.x,
+          bz: b.z
+        };
+      }
+    }
+
+    function makeLabelSprite(text, color) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 160;
+
+      const context = canvas.getContext("2d");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "rgba(255, 255, 255, 0.82)";
+      roundRect(context, 26, 28, 460, 104, 18);
+      context.fill();
+      context.strokeStyle = `#${color.toString(16).padStart(6, "0")}`;
+      context.lineWidth = 6;
+      context.stroke();
+      context.fillStyle = "#14213d";
+      context.font = "800 42px system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(text, 256, 82, 420);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+
+      return new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          depthWrite: false
+        })
+      );
+    }
+
+    function roundRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + width, y, x + width, y + height, radius);
+      context.arcTo(x + width, y + height, x, y + height, radius);
+      context.arcTo(x, y + height, x, y, radius);
+      context.arcTo(x, y, x + width, y, radius);
+      context.closePath();
+    }
+
+    function bindEvents() {
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("keydown", handleKeyDown, { passive: false });
+      window.addEventListener("keyup", handleKeyUp);
+      window.addEventListener("blur", () => keys.clear());
+
+      canvas.addEventListener("pointerdown", handlePointerDown);
+      window.addEventListener("mousemove", handleMouseMove);
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointercancel", handlePointerUp);
+      canvas.addEventListener("click", handleCanvasClick);
+      document.addEventListener("pointerlockchange", handlePointerLockChange);
+      document.addEventListener("pointerlockerror", handlePointerLockError);
+
+      startButton.addEventListener("click", startExperience);
+      resetButton.addEventListener("click", () => resetExperience({ resetZoneViews: true }));
+      lookButton.addEventListener("click", () => {
+        if (!gameStarted) startExperience({ requestLook: true });
+        else requestPointerLock();
+      });
+      modalModeButton.addEventListener("click", toggleModalMode);
+      musicButton.addEventListener("click", toggleBackgroundMusic);
+      zoneToggle.addEventListener("click", toggleZoneDrawer);
+      modalPrevButton.addEventListener("click", () => goToAdjacentModalZone(-1));
+      modalNextButton.addEventListener("click", () => goToAdjacentModalZone(1));
+
+      closeModalButton.addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", (event) => {
+        if (event.target === modalBackdrop) closeModal();
+      });
+    }
+
+    function startExperience({ requestLook = true } = {}) {
+      if (!villageLoaded) return;
+
+      gameStarted = true;
+      document.body.classList.add("started");
+      document.body.classList.remove("not-started");
+      loading.classList.add("hidden");
+      resetExperience({ resetZoneViews: false, keepStarted: true, silent: true });
+      statusText.textContent = "Explore freely. Click signposts or use Explore all zones.";
+      playBackgroundMusic();
+      canvas.focus({ preventScroll: true });
+
+      if (requestLook) requestPointerLock();
+    }
+
+    function resetExperience({ resetZoneViews = true, keepStarted = false, silent = false } = {}) {
+      releasePointerLock();
+      keys.clear();
+      autoTravel = null;
+      modalBackdrop.classList.remove("visible");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      modalOpen = false;
+      activeZone = null;
+      modalReturnState = null;
+      camera.fov = 66;
+      camera.updateProjectionMatrix();
+      yaw = -1.97;
+      pitch = 0;
+      routeState = { edgeId: "start-about", t: 0 };
+      placeCameraOnRoute();
+      updateCameraRotation();
+      mouseLook.initialized = false;
+
+      if (resetZoneViews) {
+        for (const zone of resumeZones) {
+          zone.openedOnce = false;
+          zone.dismissedUntilExit = false;
+          zone.wasInside = false;
+        }
+      }
+
+      if (!keepStarted && !gameStarted) {
+        document.body.classList.add("not-started");
+        document.body.classList.remove("started");
+      }
+
+      if (!silent) {
+        statusText.textContent = "Replay reset: back outside the village gate.";
+      }
+
+      canvas.focus({ preventScroll: true });
+    }
+
+    function toggleModalMode() {
+      modalMode = modalMode === "manual" ? "once" : "manual";
+      updateModalModeButton();
+      statusText.textContent = modalMode === "manual"
+        ? "Modals are manual. Click a signpost or drawer item to open one."
+        : "Modals will auto-open once per zone, then stay manual.";
+    }
+
+    function updateModalModeButton() {
+      modalModeButton.textContent = modalMode === "manual" ? "Modals: Manual" : "Modals: Auto once";
+      modalModeButton.setAttribute("aria-pressed", String(modalMode === "once"));
+    }
+
+    function toggleBackgroundMusic() {
+      backgroundMusicEnabled = !backgroundMusicEnabled;
+      updateMusicButton();
+
+      if (backgroundMusicEnabled) {
+        playBackgroundMusic();
+        statusText.textContent = "Background music on.";
+      } else {
+        backgroundMusic.pause();
+        statusText.textContent = "Background music off.";
+      }
+    }
+
+    function updateMusicButton() {
+      musicButton.textContent = backgroundMusicEnabled ? "Music: On" : "Music: Off";
+      musicButton.setAttribute("aria-pressed", String(backgroundMusicEnabled));
+    }
+
+    function playBackgroundMusic({ quiet = false } = {}) {
+      if (!backgroundMusicEnabled || !gameStarted) return;
+
+      backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
+      const playPromise = backgroundMusic.play();
+      if (playPromise) {
+        playPromise.catch(() => {
+          if (!quiet && !modalOpen) {
+            statusText.textContent = "Background music is ready; click Music: On if the browser blocks it.";
+          }
+        });
+      }
+    }
+
+    function populateZonePanel() {
+      zonePanel.innerHTML = "";
+
+      for (const zone of resumeZones) {
+        const button = document.createElement("button");
+        button.className = "zone-button";
+        button.type = "button";
+        button.textContent = zone.title;
+        button.addEventListener("click", () => {
+          if (!gameStarted) startExperience({ requestLook: false });
+          closeZoneDrawer();
+          flyToZone(zone);
+        });
+        zonePanel.appendChild(button);
+      }
+    }
+
+    function toggleZoneDrawer() {
+      const open = !zoneDrawer.classList.contains("open");
+      zoneDrawer.classList.toggle("open", open);
+      document.body.classList.toggle("zone-drawer-open", open);
+      zoneToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function closeZoneDrawer() {
+      zoneDrawer.classList.remove("open");
+      document.body.classList.remove("zone-drawer-open");
+      zoneToggle.setAttribute("aria-expanded", "false");
+    }
+
+    function handlePointerLockChange() {
+      pointerLocked = document.pointerLockElement === canvas;
+      document.body.classList.toggle("pointer-locked", pointerLocked);
+      mouseLook.initialized = false;
+
+      if (!modalOpen) {
+        statusText.textContent = pointerLocked
+          ? "360 mouse-look enabled. Move the mouse freely; press Esc to release."
+          : "360 mouse-look released. Click the scene again when you want unrestricted look.";
+      }
+    }
+
+    function handlePointerLockError() {
+      if (!modalOpen) {
+        statusText.textContent = "360 lock is blocked here, so edge-look is active: hold the cursor near an edge to keep turning.";
+      }
+    }
+
+    function requestPointerLock() {
+      if (!gameStarted || modalOpen || autoTravel || pointerLocked || !canvas.requestPointerLock) return;
+
+      try {
+        const lockPromise = canvas.requestPointerLock();
+        if (lockPromise) {
+          lockPromise.catch(handlePointerLockError);
+        }
+      } catch (error) {
+        handlePointerLockError();
+      }
+    }
+
+    function releasePointerLock() {
+      if (document.pointerLockElement === canvas && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+    }
+
+    function handleResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+
+    function handleKeyDown(event) {
+      unlockModalSound();
+      playBackgroundMusic({ quiet: true });
+
+      if (event.code === "Escape" && modalOpen) {
+        event.preventDefault();
+        closeModal();
+        return;
+      }
+
+      if (modalOpen || !gameStarted) return;
+
+      if (isMovementKey(event.code)) {
+        event.preventDefault();
+        keys.add(event.code);
+      }
+    }
+
+    function handleKeyUp(event) {
+      if (isMovementKey(event.code)) {
+        keys.delete(event.code);
+      }
+    }
+
+    function isMovementKey(code) {
+      return (
+        code === "KeyW" ||
+        code === "KeyA" ||
+        code === "KeyS" ||
+        code === "KeyD" ||
+        code === "ArrowUp" ||
+        code === "ArrowLeft" ||
+        code === "ArrowDown" ||
+        code === "ArrowRight"
+      );
+    }
+
+    function handlePointerDown(event) {
+      unlockModalSound();
+      playBackgroundMusic({ quiet: true });
+
+      if (!gameStarted || modalOpen || autoTravel || event.button > 0 || event.pointerType !== "touch") return;
+
+      drag.active = true;
+      drag.pointerId = event.pointerId;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      drag.touch = event.pointerType === "touch";
+      document.body.classList.add("is-dragging");
+      canvas.setPointerCapture(event.pointerId);
+    }
+
+    function handleMouseMove(event) {
+      if (!gameStarted || modalOpen || autoTravel) return;
+
+      if (pointerLocked) {
+        applyLookDelta(event.movementX || 0, event.movementY || 0, MOUSE_SENSITIVITY);
+        return;
+      }
+
+      let dx = event.movementX || 0;
+      let dy = event.movementY || 0;
+
+      if (!mouseLook.initialized) {
+        mouseLook.initialized = true;
+        mouseLook.x = event.clientX;
+        mouseLook.y = event.clientY;
+        return;
+      }
+
+      if (!dx && !dy) {
+        dx = event.clientX - mouseLook.x;
+        dy = event.clientY - mouseLook.y;
+      }
+
+      mouseLook.x = event.clientX;
+      mouseLook.y = event.clientY;
+      applyLookDelta(dx, dy, MOUSE_SENSITIVITY);
+    }
+
+    function handlePointerMove(event) {
+      if (!gameStarted || modalOpen || autoTravel || event.pointerType === "mouse") return;
+      if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      const sensitivity = drag.touch ? TOUCH_SENSITIVITY : MOUSE_SENSITIVITY;
+
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      applyLookDelta(dx, dy, sensitivity);
+    }
+
+    function applyLookDelta(dx, dy, sensitivity) {
+      if (!dx && !dy) return;
+
+      yaw -= dx * sensitivity;
+      pitch -= dy * sensitivity;
+      pitch = THREE.MathUtils.clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT);
+      updateCameraRotation();
+    }
+
+    function updateEdgeLook(delta) {
+      if (!gameStarted || pointerLocked || modalOpen || autoTravel || !mouseLook.initialized) return;
+
+      const marginX = Math.max(48, window.innerWidth * EDGE_LOOK_MARGIN_RATIO);
+      const marginY = Math.max(44, window.innerHeight * EDGE_LOOK_MARGIN_RATIO);
+      let edgeX = 0;
+      let edgeY = 0;
+
+      if (mouseLook.x < marginX) {
+        edgeX = -((marginX - mouseLook.x) / marginX);
+      } else if (mouseLook.x > window.innerWidth - marginX) {
+        edgeX = (mouseLook.x - (window.innerWidth - marginX)) / marginX;
+      }
+
+      if (mouseLook.y < marginY) {
+        edgeY = -((marginY - mouseLook.y) / marginY);
+      } else if (mouseLook.y > window.innerHeight - marginY) {
+        edgeY = (mouseLook.y - (window.innerHeight - marginY)) / marginY;
+      }
+
+      edgeX = THREE.MathUtils.clamp(edgeX, -1, 1);
+      edgeY = THREE.MathUtils.clamp(edgeY, -1, 1);
+
+      if (!edgeX && !edgeY) return;
+
+      yaw -= edgeX * EDGE_LOOK_YAW_SPEED * delta;
+      pitch -= edgeY * EDGE_LOOK_PITCH_SPEED * delta;
+      pitch = THREE.MathUtils.clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT);
+      updateCameraRotation();
+    }
+
+    function handlePointerUp(event) {
+      if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+      drag.active = false;
+      drag.pointerId = null;
+      document.body.classList.remove("is-dragging");
+
+      if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    function handleCanvasClick(event) {
+      unlockModalSound();
+      playBackgroundMusic({ quiet: true });
+
+      if (!gameStarted || modalOpen || autoTravel || !clickableMarkers.length) return;
+
+      const rect = canvas.getBoundingClientRect();
+      pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      clickRaycaster.setFromCamera(pointerNdc, camera);
+      const hits = clickRaycaster.intersectObjects(clickableMarkers, false);
+      if (hits.length) {
+        const zone = hits[0].object.userData.zone;
+        if (zone) flyToZone(zone);
+        return;
+      }
+
+      const zone = getNearestClickedZone(event.clientX, event.clientY, rect);
+      if (zone) flyToZone(zone);
+      else requestPointerLock();
+    }
+
+    function getNearestClickedZone(clientX, clientY, rect) {
+      let nearest = null;
+      let nearestDistance = Infinity;
+
+      for (const zone of resumeZones) {
+        const groundY = getWalkableGroundYAt(zone.anchor.x, zone.anchor.z, zone.groundHint);
+        projectedZonePoint.set(zone.anchor.x, groundY + 1.35, zone.anchor.z).project(camera);
+
+        if (
+          projectedZonePoint.z < -1 ||
+          projectedZonePoint.z > 1 ||
+          Math.abs(projectedZonePoint.x) > 1.12 ||
+          Math.abs(projectedZonePoint.y) > 1.12
+        ) {
+          continue;
+        }
+
+        const screenX = rect.left + ((projectedZonePoint.x + 1) * 0.5 * rect.width);
+        const screenY = rect.top + ((1 - projectedZonePoint.y) * 0.5 * rect.height);
+        const distance = Math.hypot(clientX - screenX, clientY - screenY);
+
+        if (distance < nearestDistance) {
+          nearest = zone;
+          nearestDistance = distance;
+        }
+      }
+
+      return nearestDistance <= CLICK_ZONE_PIXEL_RADIUS ? nearest : null;
+    }
+
+    function updateCameraRotation() {
+      camera.rotation.set(pitch, yaw, 0);
+    }
+
+    function getSurfaceHitsAt(x, z) {
+      if (!walkableMeshes.length) return [];
+
+      rayOrigin.set(x, RAYCAST_START_Y, z);
+      groundRaycaster.set(rayOrigin, rayDirection);
+      return groundRaycaster.intersectObjects(walkableMeshes, false);
+    }
+
+    function getTopSurfaceYAt(x, z, fallbackGroundY = GROUND_FALLBACK_Y) {
+      const hits = getSurfaceHitsAt(x, z);
+      return hits.length ? hits[0].point.y : fallbackGroundY;
+    }
+
+    function getWalkableGroundYAt(x, z, fallbackGroundY = GROUND_FALLBACK_Y) {
+      const expectedGroundY = getPathGroundHintAt(x, z, fallbackGroundY);
+      const hits = getSurfaceHitsAt(x, z);
+      if (!hits.length) return expectedGroundY;
+
+      const roadLevelTolerance = 0.62;
+      const candidates = hits
+        .filter((hit) => (
+          hit.point.y > -1 &&
+          hit.point.y < RAYCAST_START_Y - 1 &&
+          Math.abs(hit.point.y - expectedGroundY) <= roadLevelTolerance
+        ))
+        .sort((a, b) => Math.abs(a.point.y - expectedGroundY) - Math.abs(b.point.y - expectedGroundY));
+
+      return candidates[0]?.point.y ?? expectedGroundY;
+    }
+
+    function getPathGroundHintAt(x, z, fallbackGroundY = GROUND_FALLBACK_Y) {
+      let bestDistance = Infinity;
+      let bestGround = fallbackGroundY;
+
+      for (const path of streetPaths) {
+        if (path.type === "disc") {
+          const distance = Math.hypot(x - path.center.x, z - path.center.y);
+          const score = Math.max(0, distance - path.radius);
+          if (score < bestDistance) {
+            bestDistance = score;
+            bestGround = path.ground;
+          }
+          continue;
+        }
+
+        const sample = sampleSegment2D(x, z, path.a, path.b);
+        const score = Math.max(0, sample.distance - path.radius);
+        if (score < bestDistance) {
+          bestDistance = score;
+          bestGround = THREE.MathUtils.lerp(path.groundA, path.groundB, sample.t);
+        }
+      }
+
+      return bestGround;
+    }
+
+    function applyEyeHeight(position, fallbackGroundY = GROUND_FALLBACK_Y) {
+      const groundY = getWalkableGroundYAt(position.x, position.z, fallbackGroundY);
+      position.y = groundY + EYE_LEVEL;
+      return position;
+    }
+
+    function placeCameraOnGround() {
+      applyEyeHeight(camera.position, camera.position.y - EYE_LEVEL);
+    }
+
+    function getRoutePoint(edgeId, t, target = currentRoutePoint) {
+      const edge = routeEdgesById[edgeId];
+      const a = routeNodes[edge.a];
+      const b = routeNodes[edge.b];
+      const x = THREE.MathUtils.lerp(a.x, b.x, t);
+      const z = THREE.MathUtils.lerp(a.z, b.z, t);
+      const ground = THREE.MathUtils.lerp(a.ground, b.ground, t);
+      const y = getWalkableGroundYAt(x, z, ground) + EYE_LEVEL;
+      target.set(x, y, z);
+      return target;
+    }
+
+    function getRouteStateForNode(nodeId) {
+      const firstEdge = routeAdjacency[nodeId][0];
+      if (!firstEdge) return { edgeId: "start-about", t: 0 };
+
+      const edge = routeEdgesById[firstEdge.edgeId];
+      return {
+        edgeId: edge.id,
+        t: edge.a === nodeId ? 0 : 1
+      };
+    }
+
+    function setRouteState(state) {
+      routeState = {
+        edgeId: state.edgeId,
+        t: THREE.MathUtils.clamp(state.t, 0, 1)
+      };
+      placeCameraOnRoute();
+    }
+
+    function setRouteStateToNode(nodeId) {
+      setRouteState(getRouteStateForNode(nodeId));
+    }
+
+    function placeCameraOnRoute() {
+      getRoutePoint(routeState.edgeId, routeState.t, camera.position);
+    }
+
+    function getZoneCameraPosition(zone) {
+      const node = routeNodes[getZoneTravelNodeId(zone)];
+      const position = new THREE.Vector3(node.x, 0, node.z);
+      position.y = getWalkableGroundYAt(node.x, node.z, node.ground) + EYE_LEVEL;
+      return position;
+    }
+
+    function getZoneTravelNodeId(zone) {
+      return zone.travelNodeId || zone.resumeNodeId || zone.nodeId;
+    }
+
+    function getZoneResumeNodeId(zone) {
+      return zone.resumeNodeId || zone.travelNodeId || zone.nodeId;
+    }
+
+    function flyToZone(zone) {
+      keys.clear();
+      const route = buildRouteToNode(getZoneTravelNodeId(zone));
+      const startYaw = yaw;
+      const endYaw = zone.heading ?? yaw;
+      const startPitch = pitch;
+      const endPitch = -0.04;
+      const totalDistance = route.segmentLengths.reduce((sum, length) => sum + length, 0);
+
+      zone.dismissedUntilExit = false;
+      mouseLook.initialized = false;
+      autoTravel = {
+        zone,
+        route,
+        startYaw,
+        endYaw,
+        startPitch,
+        endPitch,
+        elapsed: 0,
+        duration: THREE.MathUtils.clamp(totalDistance / 12, 1.1, 4.8)
+      };
+
+      statusText.textContent = `Gliding to ${zone.title}...`;
+    }
+
+    function buildRouteToNode(targetNodeId) {
+      const startState = getNearestRouteState(camera.position.x, camera.position.z);
+      const currentEdge = routeEdgesById[startState.edgeId];
+      const startPoint = camera.position.clone();
+      const startCandidates = [
+        {
+          nodeId: currentEdge.a,
+          distance: startState.t * currentEdge.length
+        },
+        {
+          nodeId: currentEdge.b,
+          distance: (1 - startState.t) * currentEdge.length
+        }
+      ];
+
+      let best = null;
+      for (const candidate of startCandidates) {
+        const path = shortestNodePath(candidate.nodeId, targetNodeId);
+        if (!path) continue;
+
+        const routeDistance = candidate.distance + path.distance;
+        if (!best || routeDistance < best.routeDistance) {
+          best = { ...candidate, ...path, routeDistance };
+        }
+      }
+
+      const nodePath = best?.nodes || [targetNodeId];
+      const points = [startPoint];
+
+      for (const nodeId of nodePath) {
+        const node = routeNodes[nodeId];
+        const point = new THREE.Vector3(node.x, 0, node.z);
+        point.y = getWalkableGroundYAt(node.x, node.z, node.ground) + EYE_LEVEL;
+        const previous = points[points.length - 1];
+        if (previous.distanceTo(point) > 0.05) points.push(point);
+      }
+
+      const segmentLengths = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i];
+        const b = points[i + 1];
+        segmentLengths.push(Math.hypot(b.x - a.x, b.z - a.z));
+      }
+
+      return { points, segmentLengths };
+    }
+
+    function getNearestRouteState(x, z) {
+      let best = {
+        edgeId: routeEdges[0].id,
+        t: 0,
+        distance: Infinity
+      };
+
+      for (const edge of routeEdges) {
+        const a = routeNodes[edge.a];
+        const b = routeNodes[edge.b];
+        const sample = sampleSegment2D(x, z, new THREE.Vector2(a.x, a.z), new THREE.Vector2(b.x, b.z));
+        if (sample.distance < best.distance) {
+          best = {
+            edgeId: edge.id,
+            t: sample.t,
+            distance: sample.distance
+          };
+        }
+      }
+
+      return best;
+    }
+
+    function shortestNodePath(startNodeId, targetNodeId) {
+      const distances = {};
+      const previous = {};
+      const unvisited = new Set(Object.keys(routeNodes));
+
+      for (const nodeId of unvisited) distances[nodeId] = Infinity;
+      distances[startNodeId] = 0;
+
+      while (unvisited.size) {
+        let current = null;
+        let currentDistance = Infinity;
+
+        for (const nodeId of unvisited) {
+          if (distances[nodeId] < currentDistance) {
+            current = nodeId;
+            currentDistance = distances[nodeId];
+          }
+        }
+
+        if (!current || currentDistance === Infinity) break;
+        if (current === targetNodeId) break;
+        unvisited.delete(current);
+
+        for (const option of routeAdjacency[current] || []) {
+          if (!unvisited.has(option.to)) continue;
+          const edge = routeEdgesById[option.edgeId];
+          const nextDistance = currentDistance + edge.length;
+          if (nextDistance < distances[option.to]) {
+            distances[option.to] = nextDistance;
+            previous[option.to] = current;
+          }
+        }
+      }
+
+      if (distances[targetNodeId] === Infinity) return null;
+
+      const nodes = [];
+      let cursor = targetNodeId;
+      while (cursor) {
+        nodes.unshift(cursor);
+        if (cursor === startNodeId) break;
+        cursor = previous[cursor];
+      }
+
+      return { nodes, distance: distances[targetNodeId] };
+    }
+
+    function updateAutoTravel(delta) {
+      if (!autoTravel) return;
+
+      autoTravel.elapsed += delta;
+      const rawT = Math.min(autoTravel.elapsed / autoTravel.duration, 1);
+      const t = rawT * rawT * (3 - 2 * rawT);
+
+      sampleTravelRoute(autoTravel.route, t, camera.position);
+      yaw = interpolateAngle(autoTravel.startYaw, autoTravel.endYaw, t);
+      pitch = THREE.MathUtils.lerp(autoTravel.startPitch, autoTravel.endPitch, t);
+      camera.fov = 66 - Math.sin(rawT * Math.PI) * 11;
+      camera.updateProjectionMatrix();
+      updateCameraRotation();
+
+      if (rawT >= 1) {
+        const zone = autoTravel.zone;
+        autoTravel = null;
+        setRouteStateToNode(getZoneTravelNodeId(zone));
+        camera.fov = 66;
+        camera.updateProjectionMatrix();
+        updateCameraRotation();
+        openModal(zone);
+      }
+    }
+
+    function sampleTravelRoute(route, t, target) {
+      const totalDistance = route.segmentLengths.reduce((sum, length) => sum + length, 0);
+      if (totalDistance <= 0.001) {
+        target.copy(route.points[route.points.length - 1]);
+        return target;
+      }
+
+      let remaining = totalDistance * t;
+      for (let i = 0; i < route.segmentLengths.length; i++) {
+        const length = route.segmentLengths[i];
+        if (remaining <= length || i === route.segmentLengths.length - 1) {
+          const localT = length > 0 ? remaining / length : 1;
+          target.lerpVectors(route.points[i], route.points[i + 1], THREE.MathUtils.clamp(localT, 0, 1));
+          return target;
+        }
+        remaining -= length;
+      }
+
+      target.copy(route.points[route.points.length - 1]);
+      return target;
+    }
+
+    function interpolateAngle(start, end, t) {
+      const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+      return start + delta * t;
+    }
+
+    function yawForDirection(dx, dz) {
+      return Math.atan2(-dx, -dz);
+    }
+
+    function faceRouteNeighbor(fromNodeId, toNodeId) {
+      const from = routeNodes[fromNodeId];
+      const to = routeNodes[toNodeId];
+      if (!from || !to) return;
+
+      const dx = to.x - from.x;
+      const dz = to.z - from.z;
+      if (Math.hypot(dx, dz) <= 0.001) return;
+
+      yaw = yawForDirection(dx, dz);
+      pitch = -0.035;
+      updateCameraRotation();
+    }
+
+    function updateMovement(delta) {
+      placeCameraOnGround();
+
+      if (!gameStarted || modalOpen || autoTravel) return;
+
+      moveVector.set(0, 0, 0);
+
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      forward.normalize();
+
+      right.crossVectors(forward, camera.up).normalize();
+
+      if (keys.has("KeyW") || keys.has("ArrowUp")) moveVector.add(forward);
+      if (keys.has("KeyS") || keys.has("ArrowDown")) moveVector.sub(forward);
+      if (keys.has("KeyD") || keys.has("ArrowRight")) moveVector.add(right);
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) moveVector.sub(right);
+
+      if (moveVector.lengthSq() === 0) return;
+
+      moveVector.normalize().multiplyScalar(MOVE_SPEED * delta);
+      nextPosition.copy(camera.position).add(moveVector);
+      const clamped = clampToNavmesh(nextPosition, camera.position);
+      camera.position.copy(clamped);
+    }
+
+    function clampToNavmesh(next, current) {
+      const currentGroundY = current.y - EYE_LEVEL;
+      navMoveDelta.subVectors(next, current);
+      navMoveDelta.y = 0;
+
+      if (!isNavmeshPosition(current)) {
+        const rescue = getClosestNavmeshPoint(current.x, current.z);
+      if (rescue.distance <= UNSTICK_SEARCH_RADIUS) {
+          setBiasedNavmeshPoint(navCandidateA, rescue, current.y);
+          navCandidateB.copy(navCandidateA).add(navMoveDelta);
+
+          const recoveredMove = resolveWalkableMove(navCandidateB, navCandidateA, currentGroundY);
+          if (recoveredMove) return recoveredMove;
+
+          return applyEyeHeight(navCandidateA, currentGroundY);
+        }
+      }
+
+      const resolvedMove = resolveWalkableMove(next, current, currentGroundY);
+      if (resolvedMove) return resolvedMove;
+
+      return applyEyeHeight(navCandidateA.copy(current), currentGroundY);
+    }
+
+    function resolveWalkableMove(next, current, currentGroundY) {
+      if (isNavmeshPosition(next)) {
+        return applyEyeHeight(next, currentGroundY);
+      }
+
+      navCandidateC.set(next.x, current.y, current.z);
+      if (isNavmeshPosition(navCandidateC)) {
+        return applyEyeHeight(navCandidateC, currentGroundY);
+      }
+
+      navCandidateD.set(current.x, current.y, next.z);
+      if (isNavmeshPosition(navCandidateD)) {
+        return applyEyeHeight(navCandidateD, currentGroundY);
+      }
+
+      const closest = getClosestNavmeshPoint(next.x, next.z);
+      if (closest.distance <= NAVMESH_EDGE_SLOP) {
+        setBiasedNavmeshPoint(navCandidateB, closest, current.y);
+        return applyEyeHeight(navCandidateB, currentGroundY);
+      }
+
+      return null;
+    }
+
+    function setBiasedNavmeshPoint(target, closest, y) {
+      const mix = closest.distance > 0.02 ? NAVMESH_CENTER_PULL : 0;
+      target.set(
+        THREE.MathUtils.lerp(closest.x, closest.centerX, mix),
+        y,
+        THREE.MathUtils.lerp(closest.z, closest.centerZ, mix)
+      );
+      return target;
+    }
+
+    function isNavmeshPosition(position) {
+      return streetPaths.some((path) => isPointInsidePath(position.x, position.z, path, NAVMESH_PADDING));
+    }
+
+    function isPointInsidePath(x, z, path, padding = 0) {
+      if (path.type === "disc") {
+        return Math.hypot(x - path.center.x, z - path.center.y) <= path.radius - padding;
+      }
+
+      return sampleSegment2D(x, z, path.a, path.b).distance <= path.radius - padding;
+    }
+
+    function getClosestNavmeshPoint(x, z) {
+      let bestDistance = Infinity;
+      navBestPoint.set(x, z);
+
+      for (const path of streetPaths) {
+        const candidate = getClosestPointOnPath(x, z, path);
+        if (candidate.distance < bestDistance) {
+          bestDistance = candidate.distance;
+          navBestPoint.copy(candidate.point);
+          navBestPoint.centerX = candidate.centerX;
+          navBestPoint.centerZ = candidate.centerZ;
+        }
+      }
+
+      return {
+        x: navBestPoint.x,
+        z: navBestPoint.y,
+        centerX: navBestPoint.centerX ?? navBestPoint.x,
+        centerZ: navBestPoint.centerZ ?? navBestPoint.y,
+        distance: bestDistance
+      };
+    }
+
+    function getClosestPointOnPath(x, z, path) {
+      navProbePoint.set(x, z);
+
+      if (path.type === "disc") {
+        const dx = x - path.center.x;
+        const dz = z - path.center.y;
+        const distance = Math.hypot(dx, dz);
+        const radius = Math.max(0.1, path.radius - NAVMESH_PADDING);
+
+        if (distance <= radius) {
+          navClosestPoint.copy(navProbePoint);
+          return {
+            point: navClosestPoint.clone(),
+            centerX: path.center.x,
+            centerZ: path.center.y,
+            distance: 0
+          };
+        }
+
+        navClosestPoint.set(
+          path.center.x + (dx / distance) * radius,
+          path.center.y + (dz / distance) * radius
+        );
+        return {
+          point: navClosestPoint.clone(),
+          centerX: path.center.x,
+          centerZ: path.center.y,
+          distance: distance - radius
+        };
+      }
+
+      const sample = sampleSegment2D(x, z, path.a, path.b);
+      const centerX = THREE.MathUtils.lerp(path.a.x, path.b.x, sample.t);
+      const centerZ = THREE.MathUtils.lerp(path.a.y, path.b.y, sample.t);
+      const dx = x - centerX;
+      const dz = z - centerZ;
+      const distance = Math.hypot(dx, dz);
+      const radius = Math.max(0.1, path.radius - NAVMESH_PADDING);
+
+      if (distance <= radius) {
+        navClosestPoint.copy(navProbePoint);
+        return {
+          point: navClosestPoint.clone(),
+          centerX,
+          centerZ,
+          distance: 0
+        };
+      }
+
+      navClosestPoint.set(
+        centerX + (dx / distance) * radius,
+        centerZ + (dz / distance) * radius
+      );
+      return {
+        point: navClosestPoint.clone(),
+        centerX,
+        centerZ,
+        distance: distance - radius
+      };
+    }
+
+    function moveRouteByIntent(intent3D, distance) {
+      desiredMove2D.set(intent3D.x, intent3D.z);
+      if (desiredMove2D.lengthSq() <= 0.0001) return;
+      desiredMove2D.normalize();
+
+      let remaining = distance;
+      let guard = 0;
+      let forcedFromNode = null;
+
+      while (remaining > 0.0001 && guard < 8) {
+        guard += 1;
+        const edge = routeEdgesById[routeState.edgeId];
+        const edgeDirection = getEdgeDirection(edge, edge.a);
+        const nearA = routeState.t <= 0.045;
+        const nearB = routeState.t >= 0.955;
+
+        if (nearA || nearB) {
+          const nodeId = nearA ? edge.a : edge.b;
+          const currentAway = getEdgeDirection(edge, nodeId);
+
+          if (currentAway.dot(desiredMove2D) > -0.35) {
+            forcedFromNode = nodeId;
+          } else {
+            const nextEdgeChoice = chooseOutgoingEdge(nodeId, desiredMove2D, edge.id);
+            if (nextEdgeChoice) {
+              routeState.edgeId = nextEdgeChoice.edgeId;
+              const nextEdge = routeEdgesById[routeState.edgeId];
+              routeState.t = nextEdge.a === nodeId ? 0 : 1;
+              forcedFromNode = nodeId;
+            }
+          }
+        }
+
+        const activeEdge = routeEdgesById[routeState.edgeId];
+        const activeDirection = getEdgeDirection(activeEdge, activeEdge.a);
+        const dot = activeDirection.dot(desiredMove2D);
+        const sign = forcedFromNode
+          ? (activeEdge.a === forcedFromNode ? 1 : -1)
+          : (dot >= 0 ? 1 : -1);
+        forcedFromNode = null;
+        const edgeLength = Math.max(activeEdge.length, 0.001);
+        const remainingOnEdge = sign > 0 ? (1 - routeState.t) * edgeLength : routeState.t * edgeLength;
+
+        if (remaining <= remainingOnEdge) {
+          routeState.t += (sign * remaining) / edgeLength;
+          routeState.t = THREE.MathUtils.clamp(routeState.t, 0, 1);
+          return;
+        }
+
+        routeState.t = sign > 0 ? 1 : 0;
+        remaining -= remainingOnEdge;
+
+        const reachedNode = sign > 0 ? activeEdge.b : activeEdge.a;
+        const nextEdgeChoice = chooseOutgoingEdge(reachedNode, desiredMove2D, activeEdge.id);
+        if (!nextEdgeChoice) return;
+
+        routeState.edgeId = nextEdgeChoice.edgeId;
+        const nextEdge = routeEdgesById[routeState.edgeId];
+        routeState.t = nextEdge.a === reachedNode ? 0 : 1;
+      }
+    }
+
+    function getEdgeDirection(edge, fromNodeId) {
+      const from = routeNodes[fromNodeId];
+      const to = routeNodes[edge.a === fromNodeId ? edge.b : edge.a];
+      routeTravelDirection.set(to.x - from.x, to.z - from.z).normalize();
+      return routeTravelDirection.clone();
+    }
+
+    function chooseOutgoingEdge(nodeId, intent2D, previousEdgeId = null) {
+      let best = null;
+      let bestScore = -Infinity;
+      const nonReturnOptions = [];
+
+      for (const option of routeAdjacency[nodeId] || []) {
+        const edge = routeEdgesById[option.edgeId];
+        const direction = getEdgeDirection(edge, nodeId);
+        const score = direction.dot(intent2D) - (option.edgeId === previousEdgeId ? 0.08 : 0);
+
+        if (option.edgeId !== previousEdgeId) {
+          nonReturnOptions.push({ option, score });
+        }
+
+        if (score > bestScore) {
+          best = option;
+          bestScore = score;
+        }
+      }
+
+      if (previousEdgeId && nonReturnOptions.length === 1 && nonReturnOptions[0].score > -0.35) {
+        return nonReturnOptions[0].option;
+      }
+
+      return bestScore > 0.08 ? best : null;
+    }
+
+    function clampToStreet(next, current) {
+      const currentGroundY = current.y - EYE_LEVEL;
+
+      if (isStreetPosition(next) && !hasBlockingObstacle(current, next)) {
+        return applyEyeHeight(next, currentGroundY);
+      }
+
+      const xOnly = new THREE.Vector3(next.x, current.y, current.z);
+      if (isStreetPosition(xOnly) && !hasBlockingObstacle(current, xOnly)) {
+        return applyEyeHeight(xOnly, currentGroundY);
+      }
+
+      const zOnly = new THREE.Vector3(current.x, current.y, next.z);
+      if (isStreetPosition(zOnly) && !hasBlockingObstacle(current, zOnly)) {
+        return applyEyeHeight(zOnly, currentGroundY);
+      }
+
+      return applyEyeHeight(current, currentGroundY);
+    }
+
+    function guideMoveAlongStreet(position, desired) {
+      desiredMove2D.set(desired.x, desired.z);
+      if (desiredMove2D.lengthSq() <= 0.0001) return desired;
+      desiredMove2D.normalize();
+
+      let bestPath = null;
+      let bestSample = null;
+      let bestScore = Infinity;
+
+      for (const path of streetPaths) {
+        if (path.type !== "segment") continue;
+
+        const sample = sampleSegment2D(position.x, position.z, path.a, path.b);
+        if (sample.distance > path.radius + 0.9) continue;
+
+        pathTangent2D.set(path.b.x - path.a.x, path.b.y - path.a.y).normalize();
+        const alignment = Math.abs(pathTangent2D.dot(desiredMove2D));
+        const endpointPenalty = sample.t < 0.08 || sample.t > 0.92 ? 0.18 : 0;
+        const score = (sample.distance / Math.max(path.radius, 0.001)) - alignment * 0.95 + endpointPenalty;
+
+        if (score < bestScore) {
+          bestScore = score;
+          bestPath = path;
+          bestSample = sample;
+        }
+      }
+
+      if (!bestPath || bestScore > 0.65) return desired;
+
+      pathTangent2D.set(bestPath.b.x - bestPath.a.x, bestPath.b.y - bestPath.a.y).normalize();
+      const directionSign = pathTangent2D.dot(desiredMove2D) >= 0 ? 1 : -1;
+      guidedMove2D.copy(pathTangent2D).multiplyScalar(directionSign);
+
+      // A small centering force keeps the player on the street without feeling like a rail.
+      const closestX = THREE.MathUtils.lerp(bestPath.a.x, bestPath.b.x, bestSample.t);
+      const closestZ = THREE.MathUtils.lerp(bestPath.a.y, bestPath.b.y, bestSample.t);
+      const centerPullX = closestX - position.x;
+      const centerPullZ = closestZ - position.z;
+      const pullLength = Math.hypot(centerPullX, centerPullZ);
+
+      if (pullLength > 0.08) {
+        guidedMove2D.x += (centerPullX / pullLength) * 0.32;
+        guidedMove2D.y += (centerPullZ / pullLength) * 0.32;
+      }
+
+      guidedMove2D.normalize();
+      desired.x = guidedMove2D.x;
+      desired.z = guidedMove2D.y;
+      desired.y = 0;
+      return desired;
+    }
+
+    function isStreetPosition(position) {
+      return streetPaths.some((path) => {
+        if (path.type === "disc") {
+          return Math.hypot(position.x - path.center.x, position.z - path.center.y) <= path.radius - PLAYER_RADIUS;
+        }
+
+        return sampleSegment2D(position.x, position.z, path.a, path.b).distance <= path.radius - PLAYER_RADIUS;
+      });
+    }
+
+    function sampleSegment2D(x, z, a, b) {
+      const abx = b.x - a.x;
+      const abz = b.y - a.y;
+      const apx = x - a.x;
+      const apz = z - a.y;
+      const lengthSq = abx * abx + abz * abz;
+      const t = lengthSq > 0 ? THREE.MathUtils.clamp((apx * abx + apz * abz) / lengthSq, 0, 1) : 0;
+      const closestX = a.x + abx * t;
+      const closestZ = a.y + abz * t;
+      return {
+        t,
+        distance: Math.hypot(x - closestX, z - closestZ)
+      };
+    }
+
+    function hasBlockingObstacle(current, next) {
+      if (!walkableMeshes.length) return false;
+      if (isGatePassageMove(current, next)) return false;
+
+      wallProbeDirection.subVectors(next, current);
+      wallProbeDirection.y = 0;
+      const distance = wallProbeDirection.length();
+      if (distance <= 0.001) return false;
+
+      wallProbeDirection.normalize();
+      return hitsWallAtHeight(current, wallProbeDirection, distance, -0.2) ||
+        hitsWallAtHeight(current, wallProbeDirection, distance, -0.95);
+    }
+
+    function isGatePassageMove(current, next) {
+      const minX = Math.min(current.x, next.x);
+      const maxX = Math.max(current.x, next.x);
+      const minZ = Math.min(current.z, next.z);
+      const maxZ = Math.max(current.z, next.z);
+      const midX = (current.x + next.x) * 0.5;
+      const midZ = (current.z + next.z) * 0.5;
+
+      return (
+        maxX >= -25.9 &&
+        minX <= -16.8 &&
+        midX >= -25.9 &&
+        midX <= -16.8 &&
+        maxZ >= -4.2 &&
+        minZ <= 1.25 &&
+        midZ >= -4.2 &&
+        midZ <= 1.25
+      );
+    }
+
+    function hitsWallAtHeight(current, direction, distance, heightOffset) {
+      wallProbeOrigin.copy(current);
+      wallProbeOrigin.y += heightOffset;
+      wallRaycaster.set(wallProbeOrigin, direction);
+      wallRaycaster.far = distance + 0.08;
+
+      const hits = wallRaycaster.intersectObjects(walkableMeshes, false);
+      for (const hit of hits) {
+        if (!hit.face) continue;
+
+        wallNormal.copy(hit.face.normal);
+        wallNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
+        wallNormal.applyMatrix3(wallNormalMatrix).normalize();
+
+        if (Math.abs(wallNormal.y) < 0.55) return true;
+      }
+
+      return false;
+    }
+
+    function checkResumeZones() {
+      if (!gameStarted || !villageLoaded || autoTravel || modalMode !== "once") return;
+
+      for (const zone of resumeZones) {
+        const distance = horizontalDistanceToZone(zone);
+        const inside = distance <= zone.triggerRadius;
+        const fullyExited = distance > zone.triggerRadius + ZONE_REOPEN_MARGIN;
+
+        if (fullyExited) {
+          zone.dismissedUntilExit = false;
+          zone.wasInside = false;
+          continue;
+        }
+
+        if (inside && !zone.wasInside) {
+          zone.wasInside = true;
+          if (
+            !zone.openedOnce &&
+            !zone.dismissedUntilExit &&
+            !modalOpen &&
+            clock.elapsedTime >= modalCooldownUntil
+          ) {
+            openModal(zone);
+            return;
+          }
+        }
+      }
+    }
+
+    function horizontalDistanceToZone(zone) {
+      return Math.hypot(camera.position.x - zone.anchor.x, camera.position.z - zone.anchor.z);
+    }
+
+    function openModal(zone) {
+      activeZone = zone;
+      modalOpen = true;
+      modalReturnState = {
+        position: camera.position.clone(),
+        yaw,
+        pitch,
+        fov: camera.fov,
+        routeState: { ...routeState }
+      };
+      zone.openedOnce = true;
+      keys.clear();
+      mouseLook.initialized = false;
+      releasePointerLock();
+      playModalSound();
+
+      modalKicker.textContent = zone.location;
+      modalTitle.textContent = zone.title;
+      modalBody.innerHTML = zone.body?.trim()
+        ? zone.body
+        : `<p class="empty-state">${EMPTY_CONTENT_MESSAGE}</p>`;
+      updateModalNavigation(zone);
+
+      modalBackdrop.classList.add("visible");
+      modalBackdrop.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+      statusText.textContent = `${zone.title} discovered.`;
+
+      requestAnimationFrame(() => closeModalButton.focus({ preventScroll: true }));
+    }
+
+    function updateModalNavigation(zone) {
+      const index = resumeZones.indexOf(zone);
+      const previous = resumeZones[(index - 1 + resumeZones.length) % resumeZones.length];
+      const next = resumeZones[(index + 1) % resumeZones.length];
+
+      modalPrevButton.textContent = `Previous: ${previous.title}`;
+      modalNextButton.textContent = `Next: ${next.title}`;
+    }
+
+    function goToAdjacentModalZone(offset) {
+      if (!activeZone) return;
+
+      const currentIndex = resumeZones.indexOf(activeZone);
+      const nextZone = resumeZones[(currentIndex + offset + resumeZones.length) % resumeZones.length];
+
+      modalBackdrop.classList.remove("visible");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      activeZone = null;
+      modalOpen = false;
+      modalReturnState = null;
+      modalCooldownUntil = clock.elapsedTime + 0.4;
+      flyToZone(nextZone);
+    }
+
+    function playModalSound() {
+      modalSound.pause();
+      modalSound.currentTime = 0;
+      modalSound.volume = MODAL_SOUND_VOLUME;
+      modalSound.muted = false;
+      const playPromise = modalSound.play();
+      if (playPromise) {
+        playPromise.catch(() => {
+          statusText.textContent = `${activeZone?.title || "Resume section"} opened. Sound will play after browser audio is enabled.`;
+        });
+      }
+    }
+
+    function unlockModalSound() {
+      if (modalSoundUnlocked) return;
+
+      const previousMuted = modalSound.muted;
+      const previousVolume = modalSound.volume;
+      modalSound.muted = true;
+      modalSound.volume = 0;
+
+      const playPromise = modalSound.play();
+      if (!playPromise) {
+        modalSoundUnlocked = true;
+        modalSound.pause();
+        modalSound.currentTime = 0;
+        modalSound.muted = previousMuted;
+        modalSound.volume = previousVolume;
+        return;
+      }
+
+      playPromise
+        .then(() => {
+          modalSound.pause();
+          modalSound.currentTime = 0;
+          modalSound.muted = previousMuted;
+          modalSound.volume = previousVolume;
+          modalSoundUnlocked = true;
+        })
+        .catch(() => {
+          modalSound.muted = previousMuted;
+          modalSound.volume = previousVolume;
+        });
+    }
+
+    function closeModal() {
+      if (!modalOpen) return;
+
+      modalBackdrop.classList.remove("visible");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+
+      if (activeZone) {
+        if (modalReturnState) {
+          camera.position.copy(modalReturnState.position);
+          yaw = modalReturnState.yaw;
+          pitch = modalReturnState.pitch;
+          camera.fov = modalReturnState.fov;
+          routeState = { ...modalReturnState.routeState };
+          camera.updateProjectionMatrix();
+          updateCameraRotation();
+        }
+
+        activeZone.dismissedUntilExit = true;
+        modalCooldownUntil = clock.elapsedTime + 0.9;
+        statusText.textContent = `Closed ${activeZone.title}. Continue along the highlighted street or turn toward another signpost.`;
+      }
+
+      activeZone = null;
+      modalOpen = false;
+      modalReturnState = null;
+      mouseLook.initialized = false;
+      canvas.focus({ preventScroll: true });
+    }
+
+    function animateMarkers(elapsed) {
+      if (!markerGroup) return;
+
+      for (const object of markerGroup.children) {
+        if (!object.userData.markerKind) continue;
+
+        const offset = object.userData.pulseOffset || 0;
+        const wave = Math.sin(elapsed * 2 + offset);
+        const horizontalDistance = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z);
+        const nearFade = THREE.MathUtils.smoothstep(horizontalDistance, 0.85, 1.85);
+        const farFade = 1 - THREE.MathUtils.smoothstep(horizontalDistance, 48, 62);
+        const readableFade = nearFade * farFade;
+
+        if (object.isMesh) {
+          const pulse = 1 + wave * 0.035;
+          object.scale.set(pulse, pulse, pulse);
+          object.material.opacity = readableFade * (0.62 + wave * 0.07);
+        } else if (object.isSprite) {
+          object.position.y = object.userData.baseY + wave * 0.035;
+          object.scale.set(2.0, 0.64, 1);
+          object.material.opacity = readableFade * 0.94;
+        }
+      }
+    }
+
+    function animateNavOverlay(elapsed) {
+      if (!navOverlayGroup) return;
+
+      navOverlayGroup.traverse((object) => {
+        if (!object.userData.routeKind || !object.material) return;
+
+        const kind = object.userData.routeKind;
+        const baseOpacity = object.userData.baseOpacity ?? object.material.opacity;
+        const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.2 + (object.userData.routePulseOffset || 0));
+        const distance = getDistanceToNavObject(object);
+        const nearBoost = 1 - THREE.MathUtils.smoothstep(distance, 2.0, 12.0);
+
+        if (kind === "node") {
+          const scale = 1 + wave * 0.06 + nearBoost * 0.12;
+          object.scale.set(scale, scale, scale);
+          object.material.opacity = THREE.MathUtils.clamp(baseOpacity + wave * 0.12 + nearBoost * 0.18, 0.42, 0.82);
+          return;
+        }
+
+        if (kind === "dash") {
+          object.material.opacity = THREE.MathUtils.clamp(baseOpacity + wave * 0.18 + nearBoost * 0.18, 0.65, 1);
+          return;
+        }
+
+        if (kind === "border") {
+          object.material.opacity = THREE.MathUtils.clamp(baseOpacity + nearBoost * 0.08, 0.86, 1);
+          return;
+        }
+
+        object.material.opacity = THREE.MathUtils.clamp(baseOpacity + nearBoost * 0.16, 0.42, 0.72);
+      });
+    }
+
+    function getDistanceToNavObject(object) {
+      const edge = object.userData.routeEdge;
+      if (!edge) {
+        return Math.hypot(camera.position.x - object.position.x, camera.position.z - object.position.z);
+      }
+
+      const sample = sampleSegment2D(
+        camera.position.x,
+        camera.position.z,
+        new THREE.Vector2(edge.ax, edge.az),
+        new THREE.Vector2(edge.bx, edge.bz)
+      );
+      return sample.distance;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      updateAutoTravel(delta);
+      updateEdgeLook(delta);
+      updateMovement(delta);
+      checkResumeZones();
+      animateMarkers(elapsed);
+      animateNavOverlay(elapsed);
+
+      renderer.render(scene, camera);
+    }
+
+  </script>
+</body>
+</html>
